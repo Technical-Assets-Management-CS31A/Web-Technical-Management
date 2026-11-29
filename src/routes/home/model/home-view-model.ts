@@ -1,15 +1,13 @@
 import { useEffect, useState } from "react";
-import { useSidebar } from "../../../context/SidebarContext";
 import { isAccountRole, UserData } from "../../../utils/usersData/userData";
 import { logoutUserApi } from "../../../api/auth_api";
 
 export type HomeViewModel =
   | { status: "end-session" }
-  | { status: "ready"; isStaff: boolean; isSidebarExpanded: boolean };
+  | { status: "ready"; isStaff: boolean };
 
-/** State for the signed-in shell: who is signed in and how the sidebar is laid out. */
+/** State for the signed-in shell: who is signed in. */
 export const useHomeViewModel = (): HomeViewModel => {
-  const { isSidebarExpanded } = useSidebar();
   const userData = UserData();
 
   // A session whose role is not a users-table account (e.g. an old student login) is ended.
@@ -17,7 +15,7 @@ export const useHomeViewModel = (): HomeViewModel => {
 
   // Instructors get their notices on the mobile app; staff dashboards get live SignalR events.
   const isStaff = userData.role !== "INSTRUCTOR";
-  return { status: "ready", isStaff, isSidebarExpanded };
+  return { status: "ready", isStaff };
 };
 
 /** Signs the session out once; `isDone` turns true when the user can be sent to the login page. */
