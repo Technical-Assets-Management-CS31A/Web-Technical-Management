@@ -9,7 +9,7 @@ export const RoomsSkeletonLoader = () => {
         <div className="min-h-screen bg-slate-50">
             <div className="mx-auto max-w-8xl space-y-6 px-4 py-6 sm:px-6 md:px-8">
                 {/* Header */}
-                <div className="mt-12 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between md:mt-0">
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                     <div className="space-y-2">
                         <Bone className="h-3 w-28 rounded-full" />
                         <Bone className="h-7 w-56" />

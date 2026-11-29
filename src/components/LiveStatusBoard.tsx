@@ -40,7 +40,7 @@ export default function LiveStatusBoard({ columns, moved }: Props) {
               </span>
             </header>
 
-            <ul className="flex max-h-[32rem] min-h-32 flex-1 flex-col gap-2 overflow-y-auto p-3">
+            <ul className="scrollbar-thin flex max-h-[32rem] min-h-32 flex-1 flex-col gap-2 overflow-y-auto p-3">
               {cards.length === 0 ? (
                 <li className="flex flex-1 items-center justify-center px-2 py-6 text-center text-xs text-slate-400">
                   {T.board.columns[column].empty}
