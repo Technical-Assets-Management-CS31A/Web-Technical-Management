@@ -22,7 +22,7 @@ export default function ReportsView(vm: ReportsViewModel) {
       <div className="mx-auto max-w-8xl space-y-6 px-4 py-6 sm:px-6 md:px-8">
 
         {/* Header and period */}
-        <header className="mt-12 flex flex-col gap-4 md:mt-0 lg:flex-row lg:items-end lg:justify-between">
+        <header className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
             <p className="text-xs font-medium uppercase tracking-wider text-blue-600">{T.badge}</p>
             <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-900">{T.title}</h1>
