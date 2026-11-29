@@ -45,6 +45,10 @@ body {
   }
 }
 
+.scrollbar-none {
+  scrollbar-width: none;
+}
+
 .scrollbar-none::-webkit-scrollbar {
   display: none;
 }
@@ -67,12 +71,28 @@ body {
   background: #9ca3af;
 }
 
-/* Firefox scrollbar */
 .scrollbar-thin {
-  scrollbar-width: thin;
-  scrollbar-color: #d1d5db transparent;
   overflow-y: auto;
   overflow-x: hidden;
+}
+
+/* Tailwind also ships a `scrollbar-thin` utility (scrollbar-width: thin). In Chrome that switches the
+   4px rules above off and draws its own ~10px bar, so reset it where ::-webkit-scrollbar works. */
+@supports selector(::-webkit-scrollbar) {
+  .scrollbar-thin {
+    scrollbar-width: auto;
+  }
+}
+
+/* Firefox scrollbar (Chrome would ignore the 4px rules above if these were set there) */
+@supports not selector(::-webkit-scrollbar) {
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: #d1d5db transparent;
+  }
+  .dark .scrollbar-thin {
+    scrollbar-color: #334155 transparent;
+  }
 }
 
 /* Prevent horizontal scroll on layout */
@@ -128,6 +148,39 @@ body {
 @custom-variant dark (&:where(.dark, .dark *));
 
 @layer base {
+  /* Every scroll area gets a thin scrollbar: the page, tables, lists, dialogs. Overflow is left alone.
+     Chrome ignores ::-webkit-scrollbar once scrollbar-width is set (and its "thin" is ~10px), so the
+     standard properties are only for browsers without ::-webkit-scrollbar, i.e. Firefox. */
+  @supports not selector(::-webkit-scrollbar) {
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: #d1d5db transparent;
+    }
+    .dark * {
+      scrollbar-color: #334155 transparent;
+    }
+  }
+  *::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  *::-webkit-scrollbar-thumb {
+    background: #d1d5db;
+    border-radius: 10px;
+  }
+  *::-webkit-scrollbar-thumb:hover {
+    background: #9ca3af;
+  }
+  .dark *::-webkit-scrollbar-thumb {
+    background: #334155;
+  }
+  .dark *::-webkit-scrollbar-thumb:hover {
+    background: #475569;
+  }
+
   .dark {
     color-scheme: dark;
     --app-surface: #0f172a;
@@ -312,4 +365,3 @@ body {
 /* Scrollbars */
 .dark .scrollbar-thin::-webkit-scrollbar-thumb { background: #334155; }
 .dark .scrollbar-thin::-webkit-scrollbar-thumb:hover { background: #475569; }
-.dark .scrollbar-thin { scrollbar-color: #334155 transparent; }
