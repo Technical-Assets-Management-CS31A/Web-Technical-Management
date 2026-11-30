@@ -202,7 +202,7 @@ export function Field({
   required?: boolean;
   optional?: boolean;
   error?: string;
-  hint?: string;
+  hint?: React.ReactNode;
   className?: string;
   children: React.ReactNode;
 }) {
