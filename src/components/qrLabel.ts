@@ -31,10 +31,10 @@ const labelHtml = (qrSrc: string, asset: LabelAsset) => `<!doctype html>
   @page { margin: 6mm; }
   html, body { margin: 0; }
   body { display: flex; justify-content: center; font-family: system-ui, sans-serif; color: #000; }
-  .label { display: flex; flex-direction: column; align-items: center; padding: 4mm; border: 1px dashed #999; border-radius: 2mm; }
-  img { width: 40mm; height: 40mm; image-rendering: pixelated; }
-  .code { font: 700 14pt ui-monospace, monospace; margin-top: 2mm; letter-spacing: .04em; }
-  .name { font-size: 9pt; margin-top: 1mm; max-width: 48mm; text-align: center; color: #333; }
+  .label { display: flex; flex-direction: column; align-items: center; padding: 6mm; border: 1px dashed #999; border-radius: 3mm; }
+  img { width: 70mm; height: 70mm; image-rendering: pixelated; }
+  .code { font: 700 22pt ui-monospace, monospace; margin-top: 3mm; letter-spacing: .04em; }
+  .name { font-size: 13pt; margin-top: 1.5mm; max-width: 80mm; text-align: center; color: #333; }
 </style></head>
 <body><div class="label">
   <img src="${qrSrc}" alt="">
