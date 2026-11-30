@@ -214,7 +214,7 @@ export default function Sidebar() {
       ],
     },
     {
-      label: "Account",
+      label: "System",
       badgeTone: "orange",
       links: [{ label: "Settings", link: "/home/settings", icon: MdSettings }],
     },
