@@ -9,6 +9,7 @@ import {
   MdReportProblem,
   MdGavel,
   MdAssessment,
+  MdSettings,
 } from "react-icons/md";
 import { BsPersonCircle, BsClipboardCheck, BsPersonBadge } from "react-icons/bs";
 import { FaWifi } from "react-icons/fa";
@@ -215,7 +216,7 @@ export default function Sidebar() {
     {
       label: "Account",
       badgeTone: "orange",
-      links: [{ label: "Profile", link: "/home/settings", icon: BsPersonCircle }],
+      links: [{ label: "Settings", link: "/home/settings", icon: MdSettings }],
     },
   ];
 
