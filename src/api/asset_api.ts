@@ -159,6 +159,26 @@ export const assetQrApi = async (id: string): Promise<Blob> => {
   return response.data;
 };
 
+/** Most labels one POST /assets/qr-sheet accepts (QrEndpoints.MaxSheetAssets). */
+export const QR_SHEET_MAX_ASSETS = 200;
+
+/** A printable PDF of QR labels for the given assets, sorted by asset code. Also writes a QR_SHEET_GENERATED audit row. */
+export const qrSheetApi = async (assetIds: string[]): Promise<Blob> => {
+  try {
+    const response = await api.post(`${asset_end_point}/qr-sheet`, { assetIds }, { responseType: "blob" });
+    return response.data;
+  } catch (err) {
+    const res = (err as { response?: { data?: unknown } }).response;
+    if (res?.data instanceof Blob) {
+      try {
+        res.data = JSON.parse(await res.data.text());
+      } catch {
+      }
+    }
+    throw err;
+  }
+};
+
 export const importAssetsApi = async (formData: FormData) => {
   const response = await api.post(`${asset_end_point}:import`, formData);
   return response.data;
