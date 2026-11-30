@@ -11,6 +11,7 @@ import type {
   Paged,
   RoomDto,
   StaffAssetStatus,
+  TagScanDto,
 } from "../@types/types";
 
 const asset_end_point = "/assets";
@@ -90,6 +91,24 @@ export const deleteAssetApi = async (id: string) => {
 export const restoreAssetApi = async (id: string) => {
   const response = await api.post(`${asset_end_point}/${id}/restore`);
   return response.data;
+};
+
+// ── Scan tag at the kiosk (request kept in the API's memory, 90 s) ──────────
+
+export const startTagScanApi = async (data: { assetId?: string; label?: string }): Promise<TagScanDto> => {
+  const response = await api.post(`${asset_end_point}/tag-scan`, data);
+  return unwrap(response.data);
+};
+
+export const getTagScanApi = async (id: string): Promise<TagScanDto> => {
+  const response = await api.get(`${asset_end_point}/tag-scan/${id}`);
+  return unwrap(response.data);
+};
+
+// Idempotent: a finished request comes back unchanged.
+export const cancelTagScanApi = async (id: string): Promise<TagScanDto> => {
+  const response = await api.post(`${asset_end_point}/tag-scan/${id}/cancel`);
+  return unwrap(response.data);
 };
 
 /** One row of GET /assets/{id}/history as the backend sends it (LoanEndpoints.HistoryItem). */
