@@ -3,6 +3,8 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, Check, Loader2, Nfc, Package, Printer, QrCode, RotateCcw, ScanLine, X } from "lucide-react";
 import type { AssetCondition, AssetDto, AssetForm, AssetType } from "../@types/types";
 import { useAddAsset, useAllAssets, useAllRooms, useGetCategories, useUpdateAsset } from "../hooks/assetHooks";
+import { useKioskTagScan } from "../hooks/useKioskTagScan";
+import { useNow } from "../hooks/useNow";
 import { showToast } from "./AppToast";
 import { Field, FormAlert, FormDialog, FormSection, SelectInput, TextInput, getErrorMessage } from "./form/FormKit";
 import { validateRequired } from "./form/validators";
@@ -59,6 +61,12 @@ const nextForm = (prev: AssetForm): AssetForm => ({
   condition: prev.condition,
 });
 
+// Its own component so the 1 s tick re-renders only this text, not the whole form.
+function SecondsLeft({ expiresAt }: { expiresAt: string }) {
+  const now = useNow(1000);
+  return <span className="tabular-nums">{Math.max(0, Math.ceil((Date.parse(expiresAt) - now) / 1000))}s left</span>;
+}
+
 function StepIndicator({ current }: { current: Step }) {
   const currentIndex = STEPS.findIndex((s) => s.id === current);
   return (
@@ -102,13 +110,42 @@ export default function AssetFormDialog({ asset, onClose }: AssetFormDialogProps
   const [tagCaptured, setTagCaptured] = useState(false);
   const [created, setCreated] = useState<AssetDto | null>(null);
   const [isPrinting, setIsPrinting] = useState(false);
-  // Scan mode: the field is cleared and focused so the desk reader's keystrokes land in it.
+  // Scan mode: a tag scan request is sent to the counter kiosk (POST /assets/tag-scan) and polled.
+  // The field is also cleared and focused so a USB desk reader's keystrokes still land in it.
   const [isScanning, setIsScanning] = useState(false);
   const tagInputRef = useRef<HTMLInputElement>(null);
   const tagBeforeScan = useRef("");
   // After a rejected read the next scan replaces the UID instead of appending to it.
   const replaceOnNextKey = useRef(false);
   const lastReaderKeyAt = useRef(0);
+
+  const kiosk = useKioskTagScan({
+    assetId: asset?.id,
+    onRead: (uid) => {
+      setValues((prev) => ({ ...prev, rfidTagUid: cleanTag(uid) }));
+      setErrors((prev) => ({ ...prev, rfidTagUid: undefined }));
+      setSubmitError("");
+      replaceOnNextKey.current = false;
+      setTagCaptured(true);
+      setIsScanning(false);
+    },
+    onEnd: (message) => {
+      // No read: put the previous UID back and say why.
+      setValues((prev) => (prev.rfidTagUid ? prev : { ...prev, rfidTagUid: tagBeforeScan.current }));
+      setErrors((prev) => ({ ...prev, rfidTagUid: message }));
+      setIsScanning(false);
+    },
+  });
+  // Leaving scan mode any way (read, cancel, back, save, register another) releases the kiosk.
+  const { cancel: cancelKiosk } = kiosk;
+  useEffect(() => {
+    if (!isScanning) cancelKiosk();
+  }, [isScanning, cancelKiosk]);
+
+  const beginScan = () => {
+    setIsScanning(true);
+    kiosk.start(values.assetCode.trim() || asset?.assetCode);
+  };
 
   const qr = useQuery(assetQrQuery(created?.id));
 
@@ -163,6 +200,7 @@ export default function AssetFormDialog({ asset, onClose }: AssetFormDialogProps
   // ── Edit: a single form ──────────────────────────────────────────────────
   const saveEdit = () => {
     if (!asset || !showErrors({ ...validateDetails(), rfidTagUid: validateTag() })) return;
+    setIsScanning(false);
     const data = payload();
     update.mutate(
       { id: asset.id, data },
@@ -183,6 +221,7 @@ export default function AssetFormDialog({ asset, onClose }: AssetFormDialogProps
   // ── New: details → tag (creates the asset) → label ─────────────────────────
   const register = () => {
     if (!showErrors({ rfidTagUid: validateTag() })) return;
+    setIsScanning(false);
     const data = payload();
     add.mutate(data, {
       onSuccess: (newAsset: AssetDto) => {
@@ -227,11 +266,11 @@ export default function AssetFormDialog({ asset, onClose }: AssetFormDialogProps
     if (step === "details") {
       if (showErrors(validateDetails())) {
         setStep("tag");
-        // Start listening for the reader straight away unless a tag was already captured.
+        // Ask the kiosk for the tag straight away unless a tag was already captured.
         if (!tag) {
           tagBeforeScan.current = "";
           replaceOnNextKey.current = false;
-          setIsScanning(true);
+          beginScan();
         }
       }
     } else if (step === "tag") {
@@ -247,7 +286,7 @@ export default function AssetFormDialog({ asset, onClose }: AssetFormDialogProps
     tagBeforeScan.current = values.rfidTagUid;
     onChange("rfidTagUid", "");
     setTagCaptured(false);
-    setIsScanning(true);
+    beginScan();
     tagInputRef.current?.focus();
   };
 
@@ -302,10 +341,14 @@ export default function AssetFormDialog({ asset, onClose }: AssetFormDialogProps
       required={values.type === "BORROWABLE"}
       optional={values.type === "FIXED"}
       // A scanned duplicate is flagged immediately; the rest waits for submit.
-      error={errors.rfidTagUid ?? duplicateTagError}
+      error={errors.rfidTagUid ?? duplicateTagError ?? kiosk.tapError}
       hint={
         isScanning
-          ? "Waiting for the reader — tap the tag on the desk reader now"
+          ? kiosk.isStarting
+            ? "Sending the scan request to the kiosk…"
+            : kiosk.expiresAt
+              ? <>Tap the tag on the counter kiosk · <SecondsLeft expiresAt={kiosk.expiresAt} /></>
+              : "Waiting for the reader — tap the tag on the desk reader now"
           : autoFocus
             ? "Scan the tag with a desk reader, or type the UID (uppercase hex, e.g. 04A2B91C6E5F80)"
             : "Uppercase hex, no separators"
@@ -336,8 +379,7 @@ export default function AssetFormDialog({ asset, onClose }: AssetFormDialogProps
                 cancelScan();
               }
             }}
-            onBlur={() => isScanning && !(isNew && step === "tag") && cancelScan()}
-            placeholder={isScanning ? "Tap tag on reader…" : "04A2B91C6E5F80"}
+            placeholder={isScanning ? "Tap tag on kiosk…" : "04A2B91C6E5F80"}
             error={!!errors.rfidTagUid || !!duplicateTagError}
             className={`font-mono uppercase ${autoFocus ? "h-12 text-base tracking-wider" : ""} ${
               isScanning ? "border-blue-500! ring-4 ring-blue-500/10" : ""

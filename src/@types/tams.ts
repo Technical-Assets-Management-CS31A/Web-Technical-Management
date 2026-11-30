@@ -70,6 +70,18 @@ export interface CardEnrollmentDto {
   lastError: { code: string; detail: string } | null; // why the last tap was refused (still WAITING)
 }
 
+// Scan tag at the kiosk (POST /assets/tag-scan): the next tag tapped on an idle counter kiosk is read
+// and handed back. Nothing is saved; the asset form saves the UID with POST/PUT /assets.
+export interface TagScanDto {
+  id: string;
+  assetId: string | null;                   // the asset being edited, or null for a new one
+  label: string;                            // shown on the kiosk LCD
+  status: CardEnrollmentStatus;
+  expiresAt: string;                        // 90 seconds after start
+  tagUid: string | null;                    // normalized UID once COMPLETED
+  lastError: { code: string; detail: string } | null; // why the last tap was refused (still WAITING)
+}
+
 export interface UserDto {                  // replaces TUsers + TTeacher
   id: string;
   employeeNo: string;
