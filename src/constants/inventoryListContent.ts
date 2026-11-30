@@ -16,6 +16,7 @@ export const INVENTORY_LIST_CONTENT = {
     importing: "Importing...",
     export: (count: number) => `Export assets${count > 0 ? ` (${count})` : ""}`,
     exporting: "Exporting...",
+    printQr: "Print QR labels",
   },
   table: {
     title: "All assets",
