@@ -3,13 +3,14 @@ import EditProfileModal from "../../../components/EditProfileModal";
 import InventorySettings from "../../../components/InventorySettings";
 import AppearanceSettings from "../../../components/AppearanceSettings";
 import BusinessRulesSettings from "../../../components/BusinessRulesSettings";
-import { canEditBusinessRules } from "../../../utils/usersData/userData";
+import UserGuide from "../../../components/UserGuide";
+import { canEditBusinessRules, canViewGuide } from "../../../utils/usersData/userData";
 import { DetailSection, InfoRow } from "../../../components/ArchiveDetailShell";
 import { formatEnum, formatRole, fullName as toFullName, initials as toInitials } from "../../../lib/utils";
 import ErrorTable from "../../../components/ErrorTables";
 import { SETTINGS_CONTENT as T } from "../../../constants/settingsContent";
 import { User, Mail, Pencil, BadgeCheck, Hash, CalendarCheck, ShieldCheck, ChevronRight } from "lucide-react";
-import { TABS, type SettingsViewModel } from "../model/settings-view-model";
+import { type SettingsViewModel } from "../model/settings-view-model";
 
 export default function SettingsView(vm: SettingsViewModel) {
   const {
@@ -22,6 +23,7 @@ export default function SettingsView(vm: SettingsViewModel) {
     error,
     refetch,
     user,
+    tabs,
   } = vm;
 
   if (isLoading) return <SettingsSkeletonLoader />;
@@ -57,7 +59,7 @@ export default function SettingsView(vm: SettingsViewModel) {
           {/* Settings navigation — vertical on desktop, scrollable row on mobile */}
           <nav aria-label="Settings sections" className="lg:sticky lg:top-6 lg:self-start">
             <ul className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1 lg:mx-0 lg:flex-col lg:overflow-visible lg:px-0 lg:pb-0">
-              {TABS.map(({ key, label, description, icon: Icon }) => {
+              {tabs.map(({ key, label, description, icon: Icon }) => {
                 const isActive = activeTab === key;
                 return (
                   <li key={key} className="shrink-0">
@@ -94,7 +96,12 @@ export default function SettingsView(vm: SettingsViewModel) {
 
           {/* Content */}
           <main key={activeTab} className="min-w-0 space-y-6 animate-in fade-in duration-300">
-            {activeTab === "appearance" ? (
+            {activeTab === "guide" && canViewGuide(user?.role ?? "") ? (
+              <>
+                <PanelHeader title={T.tabs.guide} description={T.guide.description} />
+                <UserGuide role={user?.role ?? ""} />
+              </>
+            ) : activeTab === "appearance" ? (
               <>
                 <PanelHeader title={T.tabs.appearance} description={T.appearance.description} />
                 <AppearanceSettings />

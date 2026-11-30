@@ -7,12 +7,14 @@ export const SETTINGS_CONTENT = {
     businessRules: "Business rules",
     inventory: "Inventory",
     appearance: "Appearance",
+    guide: "Guide",
   },
   tabDescriptions: {
     profile: "Your personal and account details",
     businessRules: "Loan, kiosk and penalty rules",
     inventory: "Asset categories",
     appearance: "Theme and display preferences",
+    guide: "How to use each page",
   },
   businessRules: {
     title: "Business rules",
@@ -25,6 +27,9 @@ export const SETTINGS_CONTENT = {
   profileSection: {
     title: "Profile",
     description: "This information is visible to other administrators.",
+  },
+  guide: {
+    description: "Step-by-step instructions for every page. Pick a topic or search.",
   },
   appearance: {
     title: "Theme",
