@@ -11,7 +11,7 @@ import {
   MdAssessment,
   MdSettings,
 } from "react-icons/md";
-import { BsPersonCircle, BsClipboardCheck, BsPersonBadge } from "react-icons/bs";
+import { BsClipboardCheck, BsPersonBadge } from "react-icons/bs";
 import { FaWifi } from "react-icons/fa";
 import { useState, useEffect } from "react";
 import SidebarSkeletonLoader from "./SidebarSkeletonLoader";
