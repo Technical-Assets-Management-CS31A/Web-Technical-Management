@@ -9,8 +9,9 @@ import {
   MdReportProblem,
   MdGavel,
   MdAssessment,
+  MdSettings,
 } from "react-icons/md";
-import { BsPersonCircle, BsClipboardCheck, BsPersonBadge } from "react-icons/bs";
+import { BsClipboardCheck, BsPersonBadge } from "react-icons/bs";
 import { FaWifi } from "react-icons/fa";
 import { useState, useEffect } from "react";
 import SidebarSkeletonLoader from "./SidebarSkeletonLoader";
@@ -213,9 +214,9 @@ export default function Sidebar() {
       ],
     },
     {
-      label: "Account",
+      label: "System",
       badgeTone: "orange",
-      links: [{ label: "Profile", link: "/home/settings", icon: BsPersonCircle }],
+      links: [{ label: "Settings", link: "/home/settings", icon: MdSettings }],
     },
   ];
 

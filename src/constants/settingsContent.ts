@@ -1,5 +1,5 @@
 export const SETTINGS_CONTENT = {
-  eyebrow: "Account",
+  eyebrow: "System",
   title: "Settings",
   description: "Manage your account and system configuration.",
   tabs: {

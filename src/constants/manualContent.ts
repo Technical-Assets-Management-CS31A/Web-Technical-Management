@@ -42,7 +42,7 @@ export const MANUAL_PAGES: ManualPage[] = [
         steps: [
           "Use the sidebar on the left. On a laptop, hover over it to see the page names; on a phone, tap the menu button at the top.",
           "Main: Dashboard and Assets. Operations: Loans, Anomalies, Violations and the Counter. Administration: People, Auth cards, Rooms & stations, Reports and Activity logs.",
-          "Profile (under Account) holds your details, your password, the theme and, for admins, the business rules.",
+          "Settings (under System) holds your profile, your password, the theme, asset categories, this guide and, for admins, the business rules.",
         ],
       },
       {
@@ -68,7 +68,7 @@ export const MANUAL_PAGES: ManualPage[] = [
         steps: [
           "Pick a page from the topic list to read how to use it.",
           "Use the search box to find a task, such as \"print QR\" or \"enroll\".",
-          "Come back any time from Profile → Guide in the sidebar.",
+          "Come back any time from Settings → Guide in the sidebar.",
         ],
       },
     ],
@@ -450,7 +450,7 @@ export const MANUAL_PAGES: ManualPage[] = [
   },
   {
     id: "profile",
-    title: "Profile & settings",
+    title: "Settings",
     summary: "Your account, the look of the app and, for admins, the system-wide rules.",
     sections: [
       {
