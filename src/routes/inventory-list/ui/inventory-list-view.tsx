@@ -1,4 +1,6 @@
+import { useState } from "react";
 import AssetFormDialog from "../../../components/AssetFormDialog";
+import PrintQrLabelsDialog from "../../../components/PrintQrLabelsDialog";
 import SearchBar from "../../../components/SearchBar";
 import InventoryListSkeletonLoader from "./inventory-list-skeleton";
 import Pagination from "../../../components/Pagination";
@@ -8,7 +10,7 @@ import { InventoryTable } from "../../../components/InventoryTable";
 import { ShowDeletedToggle } from "../../../components/DeletedRecords";
 import { type AssetSort, type RoomScope } from "../../../states/inventory-list-state";
 import { INVENTORY_LIST_CONTENT as T } from "../../../constants/inventoryListContent";
-import { AlertTriangle, Download, Loader2, MoreHorizontal, Package, Plus, Upload } from "lucide-react";
+import { AlertTriangle, Download, Loader2, MoreHorizontal, Package, Plus, QrCode, Upload } from "lucide-react";
 import { PAGE_SIZE, type InventoryListViewModel } from "../model/inventory-list-view-model";
 
 export default function InventoryListView(vm: InventoryListViewModel) {
@@ -44,6 +46,7 @@ export default function InventoryListView(vm: InventoryListViewModel) {
     handleFileChange,
     handleExportItems,
   } = vm;
+  const [isQrDialogOpen, setIsQrDialogOpen] = useState(false);
 
   // The skeleton is for the first load only. Later loads (e.g. typing a search switches to client mode) keep
   // the toolbar mounted so the search box does not lose focus.
@@ -112,6 +115,15 @@ export default function InventoryListView(vm: InventoryListViewModel) {
                   >
                     {isExporting ? <Loader2 className="h-4 w-4 animate-spin text-slate-400" /> : <Download className="h-4 w-4 text-slate-400" />}
                     {isExporting ? T.menu.exporting : T.menu.export(total)}
+                  </button>
+                  <div className="my-1 h-px bg-slate-100" role="separator" />
+                  <button
+                    type="button"
+                    onClick={() => { setIsQrDialogOpen(true); setIsMoreMenuOpen(false); }}
+                    className="flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-sm text-slate-700 transition-colors hover:bg-slate-50"
+                  >
+                    <QrCode className="h-4 w-4 text-slate-400" />
+                    {T.menu.printQr}
                   </button>
                 </div>
               )}
@@ -291,6 +303,7 @@ export default function InventoryListView(vm: InventoryListViewModel) {
       </div>
 
       {isAddItemFormOpen && <AssetFormDialog onClose={() => setIsAddItemFormOpen(false)} />}
+      {isQrDialogOpen && <PrintQrLabelsDialog onClose={() => setIsQrDialogOpen(false)} />}
     </div>
   );
 }
