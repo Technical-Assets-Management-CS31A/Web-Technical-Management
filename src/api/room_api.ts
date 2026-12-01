@@ -34,6 +34,21 @@ export const deleteRoomApi = async (id: string) => {
   return response.data;
 };
 
+// Admin only.
+export const restoreRoomApi = async (id: string) => {
+  const response = await api.post(`${room_end_point}/${id}/restore`);
+  return unwrap(response.data);
+};
+
+/** Deleted rooms only (ADMIN and TECH_STAFF may list them), for the restore list. */
+const deletedRoomPage = async (params: Pick<ListParams, "page" | "pageSize">): Promise<Paged<RoomDto>> => {
+  const response = await api.get(room_end_point, { params: { ...params, includeDeleted: true } });
+  return toPaged<RoomDto>(response.data, params);
+};
+
+export const deletedRoomsApi = async (): Promise<RoomDto[]> =>
+  (await fetchAllPages(deletedRoomPage, {})).filter((room) => !!room.deletedAt);
+
 // ── Stations ─────────────────────────────────────────────────────────────────
 
 const toStationBody = (data: StationForm) => ({
@@ -49,6 +64,26 @@ const stationPage = async (params: Pick<ListParams, "page" | "pageSize">): Promi
 };
 
 export const allStationsApi = (): Promise<StationDto[]> => fetchAllPages(stationPage, {});
+
+const deletedStationPage = async (params: Pick<ListParams, "page" | "pageSize">): Promise<Paged<StationDto>> => {
+  const response = await api.get(station_end_point, { params: { ...params, includeDeleted: true } });
+  return toPaged<StationDto>(response.data, params);
+};
+
+export const deletedStationsApi = async (): Promise<StationDto[]> =>
+  (await fetchAllPages(deletedStationPage, {})).filter((station) => !!station.deletedAt);
+
+// Admin only.
+export const restoreStationApi = async (id: string) => {
+  const response = await api.post(`${station_end_point}/${id}/restore`);
+  return unwrap(response.data);
+};
+
+/** Room stations only. The answer carries the new plain key once; the old key stops working at once. */
+export const rotateStationKeyApi = async (id: string): Promise<StationDto> => {
+  const response = await api.post(`${station_end_point}/${id}/rotate-key`);
+  return unwrap(response.data);
+};
 
 export const createStationApi = async (data: StationForm): Promise<StationDto> => {
   const response = await api.post(station_end_point, toStationBody(data));
