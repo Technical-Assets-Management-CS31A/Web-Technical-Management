@@ -7,7 +7,7 @@ import { useAllLoans } from "../../../hooks/loanHooks";
 import { useAllRooms } from "../../../hooks/assetHooks";
 import { useLoansState } from "../../../states/loans-state";
 import { countByStatus, filterLoans, isLoanStatusFilter, isOpenLoan, type LoanStatusFilter } from "../../../lib/loanFilters";
-import { UserData } from "../../../utils/usersData/userData";
+import { UserData, canManageLoans } from "../../../utils/usersData/userData";
 import { LOANS_CONTENT as T } from "../../../constants/loansContent";
 
 export const ITEMS_PER_PAGE = 10;
@@ -20,6 +20,7 @@ export const TAB_TONE: Record<LoanStatusFilter, { active: string; badge: string 
   OVERDUE: { active: "border-rose-600 text-rose-600", badge: "bg-rose-100 text-rose-700" },
   RETURNED: { active: "border-emerald-600 text-emerald-600", badge: "bg-emerald-100 text-emerald-700" },
   MISSING: { active: "border-red-700 text-red-700", badge: "bg-red-100 text-red-700" },
+  CANCELLED: { active: "border-slate-600 text-slate-600", badge: "bg-slate-100 text-slate-600" },
 };
 
 export const AVATAR_COLORS = [
@@ -49,6 +50,9 @@ export const time = (iso: string | null) => (iso ? new Date(iso).getTime() : NaN
 export const useLoansViewModel = () => {
   const viewer = UserData();
   const isInstructor = viewer.role === "INSTRUCTOR";
+  // POST /loans/manual is ADMIN and TECH_STAFF only, like the other loan actions.
+  const canRecordManual = canManageLoans(viewer.role);
+  const [manualOpen, setManualOpen] = useState(false);
   const navigate = useNavigate();
 
   // Status and room come from the URL so the dashboard and sidebar can deep-link a filter.
@@ -144,6 +148,9 @@ export const useLoansViewModel = () => {
   return {
     viewer,
     isInstructor,
+    canRecordManual,
+    manualOpen,
+    setManualOpen,
     navigate,
     params,
     status,
