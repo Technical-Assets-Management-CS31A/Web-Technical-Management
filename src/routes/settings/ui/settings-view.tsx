@@ -4,7 +4,8 @@ import InventorySettings from "../../../components/InventorySettings";
 import AppearanceSettings from "../../../components/AppearanceSettings";
 import BusinessRulesSettings from "../../../components/BusinessRulesSettings";
 import UserGuide from "../../../components/UserGuide";
-import { canEditBusinessRules, canViewGuide } from "../../../utils/usersData/userData";
+import DataRetentionSettings from "../../../components/DataRetentionSettings";
+import { canEditBusinessRules, canViewGuide, isAdmin } from "../../../utils/usersData/userData";
 import { DetailSection, InfoRow } from "../../../components/ArchiveDetailShell";
 import { formatEnum, formatRole, fullName as toFullName, initials as toInitials } from "../../../lib/utils";
 import ErrorTable from "../../../components/ErrorTables";
@@ -100,6 +101,11 @@ export default function SettingsView(vm: SettingsViewModel) {
               <>
                 <PanelHeader title={T.tabs.guide} description={T.guide.description} />
                 <UserGuide role={user?.role ?? ""} />
+              </>
+            ) : activeTab === "dataRetention" && isAdmin(user?.role ?? "") ? (
+              <>
+                <PanelHeader title={T.tabs.dataRetention} description={T.dataRetention.description} />
+                <DataRetentionSettings />
               </>
             ) : activeTab === "appearance" ? (
               <>
