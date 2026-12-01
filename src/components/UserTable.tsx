@@ -4,6 +4,7 @@ import { useState, useRef, useEffect } from "react";
 import { formatRole, fullName as toFullName, initials as toInitials } from "../lib/utils";
 import type { UserDto, UserRole } from "../@types/types";
 import { DeletedBadge, RestoreButton } from "./DeletedRecords";
+import { FormattedDateTime } from "./FormattedDateTime";
 
 const ROLE_STYLES: Record<UserRole, { badge: string; icon: typeof Shield }> = {
     ADMIN: { badge: "bg-amber-50 text-amber-700 ring-amber-200", icon: ShieldCheck },
@@ -113,6 +114,9 @@ export default function UserTable({ user, onEdit, onDelete, onRestore, isRestori
 
             {/* Status */}
             <td className="px-5 py-3">
+                {isDeleted ? (
+                    <span className="text-xs text-slate-500">Deleted {FormattedDateTime(user.deletedAt!)}</span>
+                ) : (
                 <div className="flex items-center gap-2">
                     <span
                         className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ${
@@ -131,6 +135,7 @@ export default function UserTable({ user, onEdit, onDelete, onRestore, isRestori
                         </span>
                     )}
                 </div>
+                )}
             </td>
 
             {/* Card (instructors and event coordinators) */}
