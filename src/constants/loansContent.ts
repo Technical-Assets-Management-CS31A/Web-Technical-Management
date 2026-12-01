@@ -20,6 +20,7 @@ export const LOANS_CONTENT = {
     OVERDUE: "Overdue",
     RETURNED: "Returned",
     MISSING: "Missing",
+    CANCELLED: "Voided",
   },
   roomFilter: {
     label: "Room",
@@ -32,6 +33,10 @@ export const LOANS_CONTENT = {
   clearFilters: "Clear filters",
   tableHeaders: ["Asset", "Borrower", "Approved by", "Room", "Checked out", "Custody", "Due / Returned", "Status", ""],
   eventLoan: (title?: string) => (title ? `Event · ${title}` : "Event loan"),
+  manual: {
+    button: "Record manual loan",
+    hint: "For when the counter kiosk or a room station is down",
+  },
   transitLeft: (duration: string) => `${duration} to arrive`,
   transitLate: (duration: string) => `${duration} late`,
   dueIn: (duration: string) => `Due in ${duration}`,
