@@ -31,7 +31,9 @@ export const useFilteredUser = (users: UserDto[], showDeleted = false) => {
                 user.employeeNo.toLowerCase().includes(searchValue) ||
                 formatRole(user.role).toLowerCase().includes(searchValue);
             return matchesStatus && matchesRole && matchesSearch && (showDeleted || !user.deletedAt);
-        });
+        })
+            // Newest first: the last account added is at the top.
+            .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
     }, [searchUser, selectedStatus, selectedRole, users, showDeleted]);
 
     return { filteredUser, setSearchUser, selectedStatus, setSelectedStatus, selectedRole, setSelectedRole }
