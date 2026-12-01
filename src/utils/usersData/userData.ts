@@ -38,6 +38,15 @@ export const canManageAssets = (role: UserRole | "") => role === "ADMIN" || role
 export const canManageLoans = (role: UserRole | "") => role === "ADMIN" || role === "TECH_STAFF";
 export const canResolvePenalties = (role: UserRole | "") => role === "ADMIN" || role === "TECH_STAFF";
 export const canManageRooms = (role: UserRole | "") => role === "ADMIN" || role === "TECH_STAFF";
+// Asset photos and damage liabilities: ADMIN and TECH_STAFF (custodians may only view the photo).
+export const canEditAssetRecords = (role: UserRole | "") => role === "ADMIN" || role === "TECH_STAFF";
+// Events (F5) and manual records: ADMIN and TECH_STAFF write; custodians read.
+export const canManageEvents = (role: UserRole | "") => role === "ADMIN" || role === "TECH_STAFF";
+// Inventory audits (F7): custodians run them; only ADMIN and TECH_STAFF sign off, import and change rosters.
+export const canRunAudits = (role: UserRole | "") => role === "ADMIN" || role === "TECH_STAFF" || role === "CUSTODIAN";
+export const canSignOffAudits = (role: UserRole | "") => role === "ADMIN" || role === "TECH_STAFF";
+// Restoring deleted rooms and stations, and the end-of-project data deletion, are admin only.
+export const isAdmin = (role: UserRole | "") => role === "ADMIN";
 // FR-4.5: Technical Personnel "receive anomaly alerts, resolve violations"; admins can do everything.
 export const canHandleAnomalies = (role: UserRole | "") => role === "ADMIN" || role === "TECH_STAFF";
 export const canEditBusinessRules = (role: UserRole | "") => role === "ADMIN";
