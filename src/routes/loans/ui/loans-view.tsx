@@ -1,4 +1,4 @@
-import { BookOpen, ChevronRight, Info, SearchX, X } from "lucide-react";
+import { BookOpen, ChevronRight, ClipboardPen, Info, SearchX, X } from "lucide-react";
 import type { LoanDto } from "../../../@types/types";
 import { FormattedDateTime } from "../../../components/FormattedDateTime";
 import SearchBar from "../../../components/SearchBar";
@@ -6,6 +6,7 @@ import Pagination from "../../../components/Pagination";
 import ErrorTable from "../../../components/ErrorTables";
 import { SlugStatus } from "../../../components/SlugStatus";
 import LoansSkeletonLoader from "./loans-skeleton";
+import ManualLoanDialog from "../../../components/ManualLoanDialog";
 import { formatEnum } from "../../../lib/utils";
 import { LOAN_STATUS_FILTERS, borrowerName, formatDuration, isOpenLoan, type LoanSortOrder } from "../../../lib/loanFilters";
 import { LOANS_CONTENT as T } from "../../../constants/loansContent";
@@ -14,6 +15,9 @@ import { ITEMS_PER_PAGE, DUE_SOON_MS, TAB_TONE, getInitials, getAvatarColor, tim
 export default function LoansView(vm: LoansViewModel) {
   const {
     isInstructor,
+    canRecordManual,
+    manualOpen,
+    setManualOpen,
     status,
     roomId,
     setFilters,
@@ -54,10 +58,23 @@ export default function LoansView(vm: LoansViewModel) {
       <div className="mx-auto max-w-8xl space-y-6 px-4 py-6 sm:px-6 md:px-8 animate-in fade-in slide-in-from-bottom-2 duration-500 ease-out">
 
         {/* Header */}
-        <header>
-          <p className="text-xs font-medium uppercase tracking-wider text-blue-600">{T.eyebrow}</p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-900">{isInstructor ? T.instructorTitle : T.title}</h1>
-          <p className="mt-1 text-sm text-slate-500">{T.description}</p>
+        <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className="text-xs font-medium uppercase tracking-wider text-blue-600">{T.eyebrow}</p>
+            <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-900">{isInstructor ? T.instructorTitle : T.title}</h1>
+            <p className="mt-1 text-sm text-slate-500">{T.description}</p>
+          </div>
+          {canRecordManual && (
+            <button
+              type="button"
+              onClick={() => setManualOpen(true)}
+              title={T.manual.hint}
+              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 shadow-sm transition-colors hover:bg-slate-50"
+            >
+              <ClipboardPen className="h-4 w-4" />
+              {T.manual.button}
+            </button>
+          )}
         </header>
 
         {/* Summary */}
@@ -226,6 +243,7 @@ export default function LoansView(vm: LoansViewModel) {
         </section>
       </div>
 
+      {manualOpen && <ManualLoanDialog onClose={() => setManualOpen(false)} />}
     </div>
   );
 }
@@ -265,13 +283,10 @@ function LoanRow({ loan, now, onSelect }: { loan: LoanDto; now: number; onSelect
       {/* Borrower */}
       <td className="px-5 py-3">
         <div className="flex items-center gap-3">
-          {loan.photoUrl ? (
-            <img src={loan.photoUrl} alt="" className="h-8 w-8 shrink-0 rounded-full object-cover" />
-          ) : (
-            <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${getAvatarColor(name)}`}>
-              {getInitials(name)}
-            </span>
-          )}
+          {/* photoUrl needs the session token, so the list shows initials; the loan page loads the photo. */}
+          <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${getAvatarColor(name)}`}>
+            {getInitials(name)}
+          </span>
           <div className="min-w-0">
             <p className="text-slate-900">{name}</p>
             <p className="text-xs text-slate-500">
