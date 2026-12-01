@@ -12,7 +12,6 @@ import { AUTH_CARDS_CONTENT as T } from "../../../constants/authCardsContent";
 export type StatusFilter = (typeof T.statusFilters)[number]["value"];
 export type CardRow = { card: AuthCardDto; instructor: UserDto };
 
-export const STATUS_ORDER: Record<CardStatus, number> = { ACTIVE: 0, LOST: 1, REVOKED: 2 };
 
 export const useAuthCardsViewModel = () => {
   const viewer = UserData();
@@ -38,7 +37,8 @@ export const useAuthCardsViewModel = () => {
     () =>
       instructors
         .flatMap((instructor) => (instructor.authCards ?? []).map((card) => ({ card, instructor })))
-        .sort((a, b) => STATUS_ORDER[a.card.status] - STATUS_ORDER[b.card.status] || b.card.issuedAt.localeCompare(a.card.issuedAt)),
+        // Newest first: the last card issued is at the top.
+        .sort((a, b) => Date.parse(b.card.issuedAt) - Date.parse(a.card.issuedAt)),
     [instructors],
   );
 
