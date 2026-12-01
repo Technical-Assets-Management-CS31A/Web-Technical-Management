@@ -8,7 +8,8 @@ export const useNotFoundViewModel = () => {
     /** The address that failed, shown so a typo is easy to spot; hidden for the root. */
     requestedPath: path && path !== "/" ? path : "",
     year: new Date().getFullYear(),
-    goBack: () => router.history.back(),
+    // A link opened in a new tab has nowhere to go back to, so fall back to the dashboard.
+    goBack: () => (window.history.length > 1 ? router.history.back() : router.navigate({ to: "/home/dashboard" })),
   };
 };
 
