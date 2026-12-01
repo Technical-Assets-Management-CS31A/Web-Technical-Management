@@ -8,6 +8,7 @@ export const SETTINGS_CONTENT = {
     inventory: "Inventory",
     appearance: "Appearance",
     guide: "Guide",
+    dataRetention: "Data retention",
   },
   tabDescriptions: {
     profile: "Your personal and account details",
@@ -15,6 +16,10 @@ export const SETTINGS_CONTENT = {
     inventory: "Asset categories",
     appearance: "Theme and display preferences",
     guide: "How to use each page",
+    dataRetention: "End-of-project deletion",
+  },
+  dataRetention: {
+    description: "Permanently delete biometric templates and checkout photos when the project ends.",
   },
   businessRules: {
     title: "Business rules",
