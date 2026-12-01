@@ -92,8 +92,7 @@ export interface UserDto {                  // replaces TUsers + TTeacher
   isEventCoordinator: boolean;
   defaultRoomId: string | null;             // instructors
   status: RecordStatus;
-  isFrozen?: boolean;                       // derived from approval_freezes
-  activeFreeze?: ApprovalFreezeDto | null;  // the freeze to lift, when isFrozen
+  // No freeze fields: GET /users does not send them. Active freezes come from GET /violations (instructors[]).
   // All cards, newest first, every status. A list on GET /users and /users/{id};
   // null on POST/PUT /users and GET /auth/me, so never cache a write response as-is.
   authCards?: AuthCardDto[] | null;
@@ -167,13 +166,48 @@ export interface LiabilityDto {
   notes?: string | null;
 }
 
-export interface ApprovalFreezeDto {
+// GET /violations: the Violations screen in one call. Only active penalties are listed.
+export interface ViolationFreezeDto {
   id: string;
-  instructorId: string;
-  loanId?: string | null;
-  reason?: string | null;
-  status: PenaltyStatus;
+  reason: PenaltyReason;                    // OVERDUE or MISSING
   frozenAt: string;
+  loanId: string;
+  loanNo: string;
+}
+
+export interface FrozenInstructorDto {
+  id: string;                               // the instructor's user id
+  fullName: string;
+  freezes: ViolationFreezeDto[];            // newest first
+}
+
+export interface ViolationStudentDto {
+  id: string;
+  studentNo: string;
+  fullName: string;
+  sectionCode: string;
+  standing: StudentStanding;
+  activeWarningCount: number;
+  activeMarkCount: number;
+  hasActiveHold: boolean;
+  outstandingLiabilities: number;
+}
+
+export interface OtherLiabilityDto {        // event loans: owed by a coordinator or an outside borrower
+  id: string;
+  loanId: string;
+  loanNo: string;
+  amount: number;
+  reason: LiabilityReason;
+  liableUserId: string | null;
+  liableName: string | null;
+  borrowerIdNo: string | null;
+}
+
+export interface ViolationsDto {
+  students: ViolationStudentDto[];
+  instructors: FrozenInstructorDto[];
+  otherLiabilities: OtherLiabilityDto[];
 }
 
 export interface StudentStandingDto {       // replaces TBlockStatus
