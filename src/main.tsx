@@ -13,6 +13,9 @@ const router = createRouter({
   routeTree,
   defaultPreload: "intent",
   defaultNotFoundComponent: NotFound,
+  // Show the 404 at the root, full screen. The default ("fuzzy") renders it inside the deepest matching
+  // layout, so /home/typo would show it next to the sidebar.
+  notFoundMode: "root",
 });
 
 const queryClient = new QueryClient();
