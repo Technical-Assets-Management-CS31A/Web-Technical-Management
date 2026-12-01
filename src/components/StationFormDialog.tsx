@@ -16,6 +16,8 @@ type StationFormDialogProps = {
   /** Room preselected for a new station */
   roomId?: string;
   onClose: () => void;
+  /** A new room station comes back with its key, shown only once */
+  onKeyIssued?: (station: StationDto) => void;
 };
 
 type Errors = Partial<Record<keyof StationForm, string>>;
@@ -29,7 +31,7 @@ const toForm = (station?: StationDto, roomId = ""): StationForm => ({
   ipAddress: station?.ipAddress ?? "",
 });
 
-export default function StationFormDialog({ station, roomId, onClose }: StationFormDialogProps) {
+export default function StationFormDialog({ station, roomId, onClose, onKeyIssued }: StationFormDialogProps) {
   const isNew = !station;
   const { data: rooms = [] } = useQuery(useAllRooms());
   const create = useCreateStation();
@@ -60,9 +62,10 @@ export default function StationFormDialog({ station, roomId, onClose }: StationF
 
     const code = values.stationCode.trim().toUpperCase();
     const callbacks = {
-      onSuccess: () => {
+      onSuccess: (saved: StationDto) => {
         showToast.success(isNew ? "Station Registered" : "Station Updated", code);
         onClose();
+        if (saved?.key) onKeyIssued?.(saved);
       },
       onError: (err: unknown) => {
         const message = getErrorMessage(err, isNew ? "Failed to register station." : "Failed to update station.");
