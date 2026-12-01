@@ -39,6 +39,7 @@ export const AUTH_CARDS_CONTENT = {
     lost: "Mark lost",
     found: "Mark found",
     revoke: "Revoke",
+    replace: "Replace",
   },
   revokeModal: { title: "Revoke Card", label: "revoke", noun: "card" },
   readOnly: "Only admins can register or change cards.",
