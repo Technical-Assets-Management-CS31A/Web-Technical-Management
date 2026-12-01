@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useParams } from "@tanstack/react-router";
 import type { ApprovalDto, LiabilityDto, LoanDto } from "../../../@types/types";
-import { useChangeLoanRoom, useGetLoan, useMarkLoanMissing } from "../../../hooks/loanHooks";
+import { useChangeLoanRoom, useGetLoan, useLoanPhoto, useMarkLoanMissing, useSetLoanBorrower, useVoidLoan } from "../../../hooks/loanHooks";
+import { useObjectUrl } from "../../../hooks/useObjectUrl";
 import { useAllRooms, useGetAsset } from "../../../hooks/assetHooks";
 import { isOpenLoan } from "../../../lib/loanFilters";
 import { UserData, canManageLoans, canResolvePenalties } from "../../../utils/usersData/userData";
@@ -65,7 +66,9 @@ export const useLoanDetailContentViewModel = (l: LoanDto) => {
   const { data: roomsData } = useQuery(useAllRooms());
   const markMissing = useMarkLoanMissing();
   const changeRoom = useChangeLoanRoom();
-  const [action, setAction] = useState<"missing" | "room" | "settle" | null>(null);
+  const voidLoan = useVoidLoan();
+  const setBorrower = useSetLoanBorrower();
+  const [action, setAction] = useState<"missing" | "room" | "settle" | "void" | "borrower" | null>(null);
   const [newRoomId, setNewRoomId] = useState("");
   const [missingAmount, setMissingAmount] = useState("");
   const [missingAmountTouched, setMissingAmountTouched] = useState(false);
@@ -97,6 +100,13 @@ export const useLoanDetailContentViewModel = (l: LoanDto) => {
     setAction("missing");
   };
   const isEvent = l.type === "EVENT";
+  const isManual = l.type === "MANUAL";
+  // The backend voids only an event loan that is still ACTIVE and has not reached its venue.
+  const canVoid = isStaff && isEvent && l.status === "ACTIVE" && l.custodyState !== "VERIFIED";
+  const canSetBorrower = isStaff && isEvent && isOut;
+  // photoUrl needs the session token, so the photo is fetched as a blob.
+  const { data: photoBlob } = useQuery(useLoanPhoto(l.id, !isEvent && !!l.photoUrl));
+  const photoSrc = useObjectUrl(photoBlob);
   const due = dueState(l, now);
   const timeline = buildLoanTimeline(l, now);
   const classLength = minutesToText(l.classLengthMinutes);
@@ -130,6 +140,12 @@ export const useLoanDetailContentViewModel = (l: LoanDto) => {
     missingAmountError,
     openMarkMissing,
     isEvent,
+    isManual,
+    canVoid,
+    canSetBorrower,
+    voidLoan,
+    setBorrower,
+    photoSrc,
     due,
     timeline,
     classLength,
