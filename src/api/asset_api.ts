@@ -6,6 +6,7 @@ import type {
   AssetDto,
   AssetForm,
   AssetListParams,
+  DamageLiabilityRequest,
   LedgerEntryDto,
   ListParams,
   Paged,
@@ -177,6 +178,35 @@ export const qrSheetApi = async (assetIds: string[]): Promise<Blob> => {
     }
     throw err;
   }
+};
+
+// ── Asset photo ──────────────────────────────────────────────────────────────
+
+/** JPEG or PNG up to 5 MB; replaces any earlier photo. */
+export const uploadAssetImageApi = async ({ id, file }: { id: string; file: File }) => {
+  const body = new FormData();
+  body.append("file", file);
+  const response = await api.post(`${asset_end_point}/${id}/image`, body);
+  return unwrap<{ imageFileId: string }>(response.data);
+};
+
+/** Needs the session's token, so it is fetched as a blob rather than used as an <img src>. */
+export const assetImageApi = async (id: string): Promise<Blob> => {
+  const response = await api.get(`${asset_end_point}/${id}/image`, { responseType: "blob" });
+  return response.data;
+};
+
+export const deleteAssetImageApi = async (id: string) => {
+  const response = await api.delete(`${asset_end_point}/${id}/image`);
+  return response.data;
+};
+
+// ── Damage liability (never charged automatically) ───────────────────────────
+
+/** The asset must already be DAMAGED. Holds the borrower of the given loan liable for the repair cost. */
+export const assignDamageLiabilityApi = async ({ id, data }: { id: string; data: DamageLiabilityRequest }) => {
+  const response = await api.post(`${asset_end_point}/${id}/damage-liability`, data);
+  return unwrap(response.data);
 };
 
 export const importAssetsApi = async (formData: FormData) => {
