@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ClipboardCheck, PackagePlus, Upload } from "lucide-react";
+import { ClipboardCheck, PackagePlus, Play, Upload } from "lucide-react";
 import type { RoomDto } from "../../../@types/types";
 import { useAddToRoster, useImportAudit, useStartAudit } from "../../../hooks/auditHooks";
 import { useFilteredAssets } from "../../../hooks/assetHooks";
@@ -60,6 +60,7 @@ export function StartAuditDialog({
       onSubmit={handleSubmit}
       isSubmitting={start.isPending}
       submitLabel="Start audit"
+      submitIcon={Play}
       footerNote="Completing the audit records every unscanned roster item as missing."
     >
       <FormSection title="Room">
