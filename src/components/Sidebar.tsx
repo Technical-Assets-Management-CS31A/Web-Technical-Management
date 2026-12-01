@@ -294,7 +294,7 @@ export default function Sidebar() {
 
       {/* Laptops and up: icon rail that expands on hover */}
       {isSidebarLoading ? (
-        <SidebarSkeletonLoader />
+        <SidebarSkeletonLoader sectionSizes={sections.map((section) => section.links.length)} />
       ) : (
         <aside
           aria-label="Sidebar"
