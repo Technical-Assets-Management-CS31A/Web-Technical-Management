@@ -33,8 +33,8 @@ describe("queueRows", () => {
     anomaly({ id: "done-2", status: "RESOLVED", resolvedAt: "2026-11-18T04:00:00.000Z" }),
   ];
 
-  it("puts open before acknowledged, oldest first, and drops resolved from the active queue", () => {
-    expect(queueRows(rows, { view: "active", type: "all", q: "" }).map((a) => a.id)).toEqual(["open-old", "open-new", "ack-old"]);
+  it("lists active anomalies newest first and drops resolved from the active queue", () => {
+    expect(queueRows(rows, { view: "active", type: "all", q: "" }).map((a) => a.id)).toEqual(["open-new", "open-old", "ack-old"]);
   });
 
   it("lists resolved anomalies newest resolution first", () => {
@@ -50,7 +50,7 @@ describe("queueRows", () => {
     const late = anomaly({ id: "late", createdAt: "2026-11-18T00:00:00.000Z", detectedAt: "2026-11-18T05:00:00.000Z" });
     const early = anomaly({ id: "early", createdAt: "2026-11-18T02:00:00.000Z" });
     expect(detectedAtOf(late)).toBe("2026-11-18T05:00:00.000Z");
-    expect(queueRows([late, early], { view: "active", type: "all", q: "" }).map((a) => a.id)).toEqual(["early", "late"]);
+    expect(queueRows([late, early], { view: "active", type: "all", q: "" }).map((a) => a.id)).toEqual(["late", "early"]);
   });
 });
 
