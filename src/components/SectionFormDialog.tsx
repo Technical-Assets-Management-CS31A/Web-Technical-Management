@@ -1,33 +1,36 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Layers } from "lucide-react";
-import type { SectionForm } from "../@types/types";
-import { useAllSections, useAllUsers, useCreateSection } from "../hooks/userHooks";
+import type { SectionDto, SectionForm } from "../@types/types";
+import { useAllSections, useAllUsers, useCreateSection, useUpdateSection } from "../hooks/userHooks";
 import { fullName } from "../lib/utils";
 import { showToast } from "./AppToast";
 import { Field, FormAlert, FormDialog, FormSection, SelectInput, TextInput, getErrorMessage } from "./form/FormKit";
 import { validateRequired } from "./form/validators";
 import { currentSchoolYear, isValidSchoolYear } from "./rosterCsv";
 
-// New section (POST /sections). Sections are unique on code + school year (PRD 7.3).
-// The PRD has no edit or delete for sections, so this form only creates.
+// New section (POST /sections) or edit one (PUT /sections/{id}). Sections are unique on code + school year (PRD 7.3).
+// There is no delete: students keep pointing at their section.
 
 type Errors = Partial<Record<keyof SectionForm, string>>;
 
 const YEAR_LEVELS = [1, 2, 3, 4, 5];
 
-export default function SectionFormDialog({ onClose }: { onClose: () => void }) {
+export default function SectionFormDialog({ section, onClose }: { section?: SectionDto; onClose: () => void }) {
+  const isNew = !section;
   const { data: sections = [] } = useQuery(useAllSections());
   const { data: users = [] } = useQuery(useAllUsers());
   const instructors = users.filter((u) => u.role === "INSTRUCTOR" && !u.deletedAt);
   const create = useCreateSection();
+  const update = useUpdateSection();
+  const isPending = create.isPending || update.isPending;
 
   const [values, setValues] = useState<SectionForm>({
-    code: "",
-    program: "",
-    yearLevel: 1,
-    schoolYear: currentSchoolYear(),
-    adviserUserId: null,
+    code: section?.code ?? "",
+    program: section?.program ?? "",
+    yearLevel: section?.yearLevel ?? 1,
+    schoolYear: section?.schoolYear ?? currentSchoolYear(),
+    adviserUserId: section?.adviserUserId ?? null,
   });
   const [errors, setErrors] = useState<Errors>({});
   const [submitError, setSubmitError] = useState("");
@@ -40,7 +43,7 @@ export default function SectionFormDialog({ onClose }: { onClose: () => void }) 
 
   const code = values.code.trim().toUpperCase();
   const schoolYear = values.schoolYear.trim();
-  const duplicate = sections.some((s) => s.code.toUpperCase() === code && s.schoolYear === schoolYear);
+  const duplicate = sections.some((s) => s.id !== section?.id && s.code.toUpperCase() === code && s.schoolYear === schoolYear);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -53,29 +56,31 @@ export default function SectionFormDialog({ onClose }: { onClose: () => void }) 
     if (Object.values(next).some(Boolean)) return;
 
     const data: SectionForm = { ...values, code, program: values.program.trim(), schoolYear };
-    create.mutate(data, {
+    const callbacks = {
       onSuccess: () => {
-        showToast.success("Section Added", `${code} · ${schoolYear}`);
+        showToast.success(isNew ? "Section Added" : "Section Updated", `${code} · ${schoolYear}`);
         onClose();
       },
-      onError: (err) => {
-        const message = getErrorMessage(err, "Failed to add section.");
+      onError: (err: unknown) => {
+        const message = getErrorMessage(err, isNew ? "Failed to add section." : "Failed to update section.");
         setSubmitError(message);
-        showToast.error("Add Failed", message);
+        showToast.error(isNew ? "Add Failed" : "Update Failed", message);
       },
-    });
+    };
+    if (section) update.mutate({ id: section.id, data }, callbacks);
+    else create.mutate(data, callbacks);
   };
 
   return (
     <FormDialog
-      title="New section"
-      subtitle="Students are placed in a section by the roster form or CSV import"
+      title={isNew ? "New section" : "Edit section"}
+      subtitle={isNew ? "Students are placed in a section by the roster form or CSV import" : `${section.code} · ${section.schoolYear}`}
       icon={Layers}
       size="md"
       onClose={onClose}
       onSubmit={handleSubmit}
-      isSubmitting={create.isPending}
-      submitLabel="Add section"
+      isSubmitting={isPending}
+      submitLabel={isNew ? "Add section" : "Save changes"}
       footerNote={<><span className="text-rose-500">*</span> Required fields</>}
     >
       <FormSection title="Section">
