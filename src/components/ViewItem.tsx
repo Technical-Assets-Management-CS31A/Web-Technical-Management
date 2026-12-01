@@ -12,7 +12,9 @@ import { SlugStatus } from "./SlugStatus";
 import { showToast } from "./AppToast";
 import { getErrorMessage } from "./form/FormKit";
 import { formatEnum } from "../lib/utils";
-import { UserData, canManageAssets } from "../utils/usersData/userData";
+import { UserData, canEditAssetRecords, canManageAssets } from "../utils/usersData/userData";
+import AssetPhotoCard from "./AssetPhotoCard";
+import DamageLiabilityDialog from "./DamageLiabilityDialog";
 import {
   ArrowLeft,
   Pencil,
@@ -29,6 +31,7 @@ import {
   MapPin,
   Banknote,
   QrCode,
+  HandCoins,
 } from "lucide-react";
 
 const php = new Intl.NumberFormat("en-PH", { style: "currency", currency: "PHP" });
@@ -39,6 +42,7 @@ export default function ViewItem() {
   const itemId = String(id);
   const viewer = UserData();
   const [isEditItemFormOpen, setIsEditItemFormOpen] = useState(false);
+  const [isDamageOpen, setIsDamageOpen] = useState(false);
   const { data, isLoading, error } = useQuery(useGetAsset(itemId));
   const { data: rooms = [] } = useQuery(useAllRooms());
   const { data: categories = [] } = useQuery(useGetCategories());
@@ -77,6 +81,7 @@ export default function ViewItem() {
   };
 
   const canManage = canManageAssets(viewer.role);
+  const canEditRecords = canEditAssetRecords(viewer.role);
   // Staff set only MAINTENANCE and RETIRED; the rest is driven by kiosk and room stations.
   const staffStatusAction: { label: string; status: StaffAssetStatus } | null =
     item.status === "IN_STORAGE"
@@ -197,7 +202,27 @@ export default function ViewItem() {
           </div>
         </div>
 
+        {canEditRecords && item.condition === "DAMAGED" && (
+          <div className="flex flex-col gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-4 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-sm text-rose-800">
+              This asset is marked <span className="font-semibold">Damaged</span>. Damage is never charged automatically: choose the
+              borrower and the repair cost if they should pay.
+            </p>
+            <button
+              type="button"
+              onClick={() => setIsDamageOpen(true)}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-rose-200 bg-white px-3 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-100"
+            >
+              <HandCoins className="h-3.5 w-3.5" />
+              Assign damage liability
+            </button>
+          </div>
+        )}
+
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="sm:row-span-2">
+            <AssetPhotoCard asset={item} canEdit={canEditRecords} />
+          </div>
           {detailFields.map(({ icon, label, value }) => (
             <div
               key={label}
@@ -234,6 +259,8 @@ export default function ViewItem() {
       {isEditItemFormOpen && (
         <AssetFormDialog asset={item} onClose={() => setIsEditItemFormOpen(false)} />
       )}
+
+      {isDamageOpen && <DamageLiabilityDialog asset={item} onClose={() => setIsDamageOpen(false)} />}
     </div>
   );
 }
