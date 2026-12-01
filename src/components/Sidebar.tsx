@@ -10,6 +10,9 @@ import {
   MdGavel,
   MdAssessment,
   MdSettings,
+  MdEvent,
+  MdInventory,
+  MdNotifications,
 } from "react-icons/md";
 import { BsClipboardCheck, BsPersonBadge } from "react-icons/bs";
 import { FaWifi } from "react-icons/fa";
@@ -18,6 +21,7 @@ import SidebarSkeletonLoader from "./SidebarSkeletonLoader";
 import { useActiveBorrowCount } from "../hooks/useActiveBorrowCount";
 import { useOpenAnomalyCount } from "../hooks/useOpenAnomalyCount";
 import { useViolationCount } from "../hooks/useViolationCount";
+import { useUnreadNotificationCount } from "../hooks/useUnreadNotificationCount";
 import { useLogoutUser } from "../hooks/authHooks";
 import type { IconType } from "react-icons";
 import { Loader2, Menu, X } from "lucide-react";
@@ -184,6 +188,7 @@ export default function Sidebar() {
   const activeBorrowCount = useActiveBorrowCount();
   const openAnomalyCount = useOpenAnomalyCount();
   const violationCount = useViolationCount();
+  const unreadNotificationCount = useUnreadNotificationCount();
 
   const sections: NavSection[] = [
     {
@@ -202,6 +207,8 @@ export default function Sidebar() {
         { label: "Anomalies", link: "/home/anomalies", icon: MdReportProblem, badge: openAnomalyCount },
         { label: "Violations", link: "/home/violations", icon: MdGavel, badge: violationCount },
         { label: "Counter", link: "/home/rfid-controller", icon: FaWifi },
+        { label: "Events", link: "/home/events", icon: MdEvent },
+        { label: "Audits", link: "/home/audits", icon: MdInventory },
       ],
     },
     {
@@ -218,7 +225,10 @@ export default function Sidebar() {
     {
       label: "System",
       badgeTone: "orange",
-      links: [{ label: "Settings", link: "/home/settings", icon: MdSettings }],
+      links: [
+        { label: "Notifications", link: "/home/notifications", icon: MdNotifications, badge: unreadNotificationCount },
+        { label: "Settings", link: "/home/settings", icon: MdSettings },
+      ],
     },
   ];
 
