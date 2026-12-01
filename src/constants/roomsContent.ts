@@ -48,7 +48,16 @@ export const ROOMS_CONTENT = {
   actions: {
     edit: "Edit",
     delete: "Delete",
+    rotateKey: "Rotate key",
   },
+  deleted: {
+    title: "Deleted rooms and stations",
+    rooms: "Rooms",
+    stations: "Stations",
+    empty: "Nothing deleted.",
+    hint: "Restoring brings the record back as it was. Admins only.",
+  },
+  rotateModal: { title: "Rotate Station Key", label: "rotate", noun: "station key" },
   deleteRoomModal: { title: "Delete Room", label: "delete", noun: "room" },
   deleteStationModal: { title: "Delete Station", label: "delete", noun: "station" },
   toast: {
@@ -56,5 +65,10 @@ export const ROOMS_CONTENT = {
     stationDeleted: "Station Deleted",
     actionFailed: "Action Failed",
     deleteFailed: "Failed to delete.",
+    keyRotated: "Key Rotated",
+    rotateFailed: "Failed to rotate the key.",
+    roomRestored: "Room Restored",
+    stationRestored: "Station Restored",
+    restoreFailed: "Failed to restore.",
   },
 } as const;
