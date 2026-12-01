@@ -18,12 +18,6 @@ export interface EditableRule {
   source: RuleSource;
 }
 
-export interface FixedPolicy {
-  label: string;
-  description: string;
-  source: RuleSource | "Proposal + team decision";
-}
-
 export interface RuleGroup {
   id: string;
   title: string;
@@ -194,35 +188,6 @@ export const RULE_GROUPS: RuleGroup[] = [
 
 export const EDITABLE_RULES: EditableRule[] = RULE_GROUPS.flatMap((g) => g.rules);
 export const RULES_BY_KEY: Record<string, EditableRule> = Object.fromEntries(EDITABLE_RULES.map((r) => [r.key, r]));
-
-// Rules the PRD fixes as policy. Shown for reference; changing them needs code, not a setting.
-export const FIXED_POLICIES: FixedPolicy[] = [
-  {
-    label: "Checkout factors",
-    description: "Card, fingerprint, item tag, photo and instructor approval are all required. Any failure denies the borrow, with no override.",
-    source: "Team decision",
-  },
-  {
-    label: "Warning counter reset",
-    description: "Late Arrival Warning counts reset at the start of each school term.",
-    source: "Assumption",
-  },
-  {
-    label: "Non-Compliance Mark issued",
-    description: "As soon as a rule breaks: a loan becomes OVERDUE, or a student gets a Late Arrival Warning past the limit.",
-    source: "Team decision",
-  },
-  {
-    label: "Profile hold",
-    description: "While any of the student's loans is OVERDUE or MISSING.",
-    source: "Proposal",
-  },
-  {
-    label: "Instructor approval freeze",
-    description: "While a loan they approved is OVERDUE or MISSING, or after it causes a warning past the limit, until staff lift it.",
-    source: "Proposal + team decision",
-  },
-];
 
 export const UNIT_LABEL: Record<RuleUnit, string> = {
   minutes: "min",

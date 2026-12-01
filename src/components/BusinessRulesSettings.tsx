@@ -9,7 +9,6 @@ import {
   MonitorSmartphone,
   RadioTower,
   RotateCcw,
-  ShieldAlert,
 } from "lucide-react";
 import { showToast } from "./AppToast";
 import { getErrorMessage, SelectInput, TextInput } from "./form/FormKit";
@@ -19,7 +18,6 @@ import { useRuleDraftState } from "../states/settings-state";
 import {
   CLASS_LENGTH_OPTIONS,
   EDITABLE_RULES,
-  FIXED_POLICIES,
   MAX_LOAN_MINUTES,
   RULE_GROUPS,
   RULE_KEYS,
@@ -287,21 +285,6 @@ export default function BusinessRulesSettings({ canEdit }: { canEdit: boolean })
           </ul>
         </SectionCard>
       ))}
-
-      <SectionCard icon={ShieldAlert} title="Fixed policies" description="Set by the PRD. Shown for reference; they cannot be changed here.">
-        <ul className="divide-y divide-slate-100">
-          {FIXED_POLICIES.map((policy) => (
-            <li key={policy.label} className="px-5 py-3.5">
-              <div className="flex flex-wrap items-center gap-2">
-                <p className="text-sm font-medium text-slate-900">{policy.label}</p>
-                <Lock className="h-3 w-3 text-slate-400" aria-label="Fixed" />
-              </div>
-              <p className="mt-0.5 text-xs text-slate-500">{policy.description}</p>
-              <p className="mt-1 text-[11px] text-slate-400">{policy.source}</p>
-            </li>
-          ))}
-        </ul>
-      </SectionCard>
 
       {/* Save bar: stays in view while there are unsaved edits */}
       {canEdit && changedKeys.length > 0 && (
