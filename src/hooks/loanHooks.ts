@@ -38,6 +38,8 @@ const useInvalidateLoans = () => {
     queryClient.invalidateQueries({ queryKey: LOANS_KEY });
     queryClient.invalidateQueries({ queryKey: ["assets"] });
     queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+    // Marking missing places a hold, a liability and an instructor freeze (GET /violations).
+    queryClient.invalidateQueries({ queryKey: ["violations"] });
   };
 };
 
