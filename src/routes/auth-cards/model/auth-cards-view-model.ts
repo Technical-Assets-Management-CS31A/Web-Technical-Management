@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Ban, CreditCard, TriangleAlert, UserRoundX } from "lucide-react";
 import type { AuthCardDto, CardStatus, UserDto } from "../../../@types/types";
-import { useAllUsers, useUpdateAuthCard } from "../../../hooks/userHooks";
+import { useAllUsers, useRevokeAuthCard, useUpdateAuthCard } from "../../../hooks/userHooks";
 import { showToast } from "../../../components/AppToast";
 import { cardStatusErrorMessage } from "../../../lib/cardErrors";
 import { formatEnum, fullName } from "../../../lib/utils";
@@ -20,6 +20,8 @@ export const useAuthCardsViewModel = () => {
 
   const { data: users = [], isPending, isError, error, refetch } = useQuery(useAllUsers());
   const updateCard = useUpdateAuthCard();
+  const revokeCard = useRevokeAuthCard();
+  const [cardToReplace, setCardToReplace] = useState<{ card: AuthCardDto; ownerName: string } | null>(null);
 
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<StatusFilter>("all");
@@ -63,18 +65,21 @@ export const useAuthCardsViewModel = () => {
     { label: T.stats.noCard, value: withoutCard.length, sub: T.stats.noCardSub, icon: UserRoundX },
   ];
 
+  // Lost and revoked go through POST /auth-cards/{id}/revoke (audited as AUTH_CARD_LOST / _REVOKED);
+  // "found" sets a lost card back to ACTIVE with PUT.
   const setCardStatus = (card: AuthCardDto, next: CardStatus, onDone?: () => void) => {
-    updateCard.mutate(
-      { cardId: card.id, data: { status: next } },
-      {
-        onSuccess: () => showToast.success(T.toast.updated, T.toast.updatedMessage(card.cardUid, formatEnum(next))),
-        onError: (err) => showToast.error(T.toast.failed, cardStatusErrorMessage(err, T.toast.failedMessage)),
-        onSettled: onDone,
-      },
-    );
+    const callbacks = {
+      onSuccess: () => showToast.success(T.toast.updated, T.toast.updatedMessage(card.cardUid, formatEnum(next))),
+      onError: (err: unknown) => showToast.error(T.toast.failed, cardStatusErrorMessage(err, T.toast.failedMessage)),
+      onSettled: onDone,
+    };
+    if (next === "ACTIVE") updateCard.mutate({ cardId: card.id, data: { status: next } }, callbacks);
+    else revokeCard.mutate({ cardId: card.id, status: next }, callbacks);
   };
 
-  const isUpdating = (card: AuthCardDto) => updateCard.isPending && updateCard.variables?.cardId === card.id;
+  const isUpdating = (card: AuthCardDto) =>
+    (updateCard.isPending && updateCard.variables?.cardId === card.id) ||
+    (revokeCard.isPending && revokeCard.variables?.cardId === card.id);
 
   const canKioskAdd = (user: UserDto) => canEnroll && canHoldCard(user);
 
@@ -91,6 +96,9 @@ export const useAuthCardsViewModel = () => {
     error,
     refetch,
     updateCard,
+    revokeCard,
+    cardToReplace,
+    setCardToReplace,
     search,
     setSearch,
     status,
