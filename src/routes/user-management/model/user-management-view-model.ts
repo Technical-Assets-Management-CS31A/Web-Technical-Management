@@ -1,11 +1,12 @@
 import { useCallback, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useDeleteUser, useRestoreUser, useStudentCount } from "../../../hooks/userHooks";
+import { useDeleteUser, useRestoreUser, useStudentCount, useViolations } from "../../../hooks/userHooks";
+import { freezesByInstructor } from "../../../lib/violations";
 import { showToast } from "../../../components/AppToast";
 import { getErrorMessage } from "../../../components/form/FormKit";
 import { useAllUsersManagement, useFilteredUser } from "../../../data/user-management-data";
 import { useAllUsersManagementState } from "../../../states/user-management-state";
-import { UserData, canManageAccounts } from "../../../utils/usersData/userData";
+import { UserData, canManageAccounts, canResolvePenalties } from "../../../utils/usersData/userData";
 import { USER_MANAGEMENT_CONTENT as T } from "../../../constants/userManagementContent";
 import { Fingerprint, Layers, ShieldAlert, ShieldX, Users, Shield, Snowflake, GraduationCap, Presentation } from "lucide-react";
 
@@ -41,6 +42,10 @@ export const useUserManagementViewModel = () => {
   const studentTotal = useQuery(useStudentCount());
   const notEnrolled = useQuery(useStudentCount({ enrolled: false }));
   const warned = useQuery(useStudentCount({ standing: "WARNED" }));
+  // Freezes only come from GET /violations (GET /users has no freeze fields). Staff only, as the backend enforces.
+  const canSeeFreezes = canResolvePenalties(viewer.role);
+  const violations = useQuery(useViolations(canSeeFreezes));
+  const freezesById = useMemo(() => freezesByInstructor(violations.data?.instructors), [violations.data]);
   const blocked = useQuery(useStudentCount({ standing: "BLOCKED" }));
 
   const selectedUser = useMemo(
@@ -84,7 +89,7 @@ export const useUserManagementViewModel = () => {
   const liveUsers = users.filter((u) => !u.deletedAt);
   const instructors = liveUsers.filter((u) => u.role === "INSTRUCTOR");
   const staff = liveUsers.filter((u) => u.role !== "INSTRUCTOR");
-  const frozenCount = instructors.filter((u) => u.isFrozen).length;
+  const frozenCount = canSeeFreezes && violations.data ? instructors.filter((u) => freezesById.has(u.id)).length : undefined;
   const noCardCount = instructors.filter((u) => !u.authCards?.some((c) => c.status === "ACTIVE")).length;
   const activeCount = (list: typeof users) => list.filter((u) => u.status === "ACTIVE").length;
 
@@ -152,6 +157,7 @@ export const useUserManagementViewModel = () => {
     instructors,
     staff,
     frozenCount,
+    freezesById,
     noCardCount,
     activeCount,
     accountStats,
