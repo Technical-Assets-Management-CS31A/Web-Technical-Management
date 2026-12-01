@@ -39,6 +39,12 @@ import {
   updateAuthCardApi,
   updateStudentApi,
   updateUserApi,
+  deleteFingerprintApi,
+  replaceAuthCardApi,
+  resetUserPasswordApi,
+  revokeAuthCardApi,
+  setUserActiveApi,
+  updateSectionApi,
 } from "../api/user_api";
 import type { StudentListParams } from "../@types/types";
 
@@ -120,6 +126,25 @@ export const useUpdateAuthCard = () => {
   const onSuccess = useInvalidateUsers();
   return useMutation({ mutationFn: updateAuthCardApi, mutationKey: ["auth-card"], onSuccess });
 };
+
+export const useRevokeAuthCard = () => {
+  const onSuccess = useInvalidateUsers();
+  return useMutation({ mutationFn: revokeAuthCardApi, mutationKey: ["auth-card"], onSuccess });
+};
+
+export const useReplaceAuthCard = () => {
+  const onSuccess = useInvalidateUsers();
+  return useMutation({ mutationFn: replaceAuthCardApi, mutationKey: ["auth-card"], onSuccess });
+};
+
+export const useSetUserActive = () => {
+  const onSuccess = useInvalidateUsers();
+  return useMutation({ mutationFn: setUserActiveApi, mutationKey: ["set-user-active"], onSuccess });
+};
+
+// Nothing cached changes; the temporary password is shown once by the caller.
+export const useResetUserPassword = () =>
+  useMutation({ mutationFn: resetUserPasswordApi, mutationKey: ["reset-password"] });
 
 // Add card at the kiosk. The dialog polls the request until it leaves WAITING.
 export const useStartCardEnrollment = () =>
@@ -254,6 +279,19 @@ export const useCreateSection = () => {
   });
 };
 
+// Students show their section code, so they refresh too.
+export const useUpdateSection = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: updateSectionApi,
+    mutationKey: ["update-section"],
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: SECTIONS_KEY });
+      queryClient.invalidateQueries({ queryKey: STUDENTS_KEY });
+    },
+  });
+};
+
 // ── Standing and penalties ───────────────────────────────────────────────────
 
 export const useStudentStanding = (id: string) => {
@@ -347,3 +385,12 @@ export const useStudentFingerprints = (studentId: string) =>
     queryKey: [...STUDENTS_KEY, studentId, "fingerprints"],
     enabled: !!studentId,
   });
+
+export const useDeleteFingerprint = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: deleteFingerprintApi,
+    mutationKey: ["delete-fingerprint"],
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: STUDENTS_KEY }),
+  });
+};
