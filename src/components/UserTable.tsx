@@ -32,9 +32,11 @@ type UserTableProps = {
     onDelete: (id: string) => void;
     onRestore: (id: string) => void;
     isRestoring?: boolean;
+    /** Active approval freezes, from GET /violations (GET /users has no freeze fields). */
+    freezeCount?: number;
 };
 
-export default function UserTable({ user, onEdit, onDelete, onRestore, isRestoring = false }: UserTableProps) {
+export default function UserTable({ user, onEdit, onDelete, onRestore, isRestoring = false, freezeCount = 0 }: UserTableProps) {
     const viewer = UserData();
     const [isMenuOpen, setIsMenuOpen] = useState(false);
     const menuRef = useRef<HTMLDivElement>(null);
@@ -120,8 +122,10 @@ export default function UserTable({ user, onEdit, onDelete, onRestore, isRestori
                         <span className={`h-1.5 w-1.5 rounded-full ${isActive ? "bg-emerald-500" : "bg-slate-400"}`} />
                         {isActive ? "Active" : "Inactive"}
                     </span>
-                    {user.isFrozen && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-sky-50 px-2 py-0.5 text-xs font-medium text-sky-700 ring-1 ring-inset ring-sky-200">
+                    {freezeCount > 0 && (
+                        <span
+                            title={`${freezeCount} active approval freeze${freezeCount !== 1 ? "s" : ""}`}
+                            className="inline-flex items-center gap-1 rounded-full bg-sky-50 px-2 py-0.5 text-xs font-medium text-sky-700 ring-1 ring-inset ring-sky-200">
                             <Snowflake className="h-3 w-3" />
                             Frozen
                         </span>
