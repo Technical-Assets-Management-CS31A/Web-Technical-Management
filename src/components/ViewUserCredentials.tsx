@@ -19,8 +19,10 @@ import { FormattedDateTime } from "./FormattedDateTime";
 import { formatEnum, formatRole, fullName, initials, normalizeHexUid } from "../lib/utils";
 import CardStatusPill from "./CardStatusPill";
 import { ArchiveDialog, DeletedNotice, DetailHeader, DetailSection, InfoRow, InitialsAvatar, NeutralBadge } from "./ArchiveDetailShell";
-import { useAddAuthCard, useLiftFreeze, useUpdateAuthCard } from "../hooks/userHooks";
+import { useAddAuthCard, useLiftFreeze, useUpdateAuthCard, useViolations } from "../hooks/userHooks";
+import { freezesByInstructor } from "../lib/violations";
 import { useAllRooms } from "../hooks/assetHooks";
+import { VIOLATIONS_CONTENT as VT } from "../constants/violationsContent";
 import { UserData, canEnrollCards, canHoldCard, canManageAccounts, canResolvePenalties } from "../utils/usersData/userData";
 import { cardErrorMessage, cardStatusErrorMessage } from "../lib/cardErrors";
 import AddCardKioskDialog from "./AddCardKioskDialog";
@@ -41,12 +43,16 @@ const ViewUserCredentials = ({ user, isOpen, onClose }: ViewUserCredentialsProps
     const updateCard = useUpdateAuthCard();
     const liftFreeze = useLiftFreeze();
     const [newCardUid, setNewCardUid] = useState("");
-    const [isLiftOpen, setIsLiftOpen] = useState(false);
+    const [liftFreezeId, setLiftFreezeId] = useState<string | null>(null);
+    // Freezes only come from GET /violations (GET /users has no freeze fields); staff only, as the backend enforces.
+    const canSeeFreezes = canResolvePenalties(viewer.role);
+    const { data: violations } = useQuery(useViolations(canSeeFreezes && isOpen && user.role === "INSTRUCTOR"));
     const [isKioskAddOpen, setIsKioskAddOpen] = useState(false);
 
     if (!isOpen) return null;
 
     const isInstructor = user.role === "INSTRUCTOR";
+    const freezes = freezesByInstructor(violations?.instructors).get(user.id) ?? [];
     const canManage = canManageAccounts(viewer.role);
     const defaultRoom = rooms.find((room) => room.id === user.defaultRoomId);
     // Cards belong to instructors and event coordinators. authCards lists every card, newest first.
@@ -119,28 +125,38 @@ const ViewUserCredentials = ({ user, isOpen, onClose }: ViewUserCredentialsProps
 
             {user.deletedAt && <DeletedNotice deletedAt={user.deletedAt} subject="account" />}
 
-            {/* Approval freeze — instructors can't approve on mobile until staff lift it */}
-            {isInstructor && user.isFrozen && (
-                <div className="flex flex-col gap-3 rounded-xl border border-sky-200 bg-sky-50/70 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+            {/* Approval freezes: the instructor can't approve on mobile until staff lift every one */}
+            {isInstructor && freezes.length > 0 && (
+                <div className="rounded-xl border border-sky-200 bg-sky-50/70 px-4 py-3">
                     <div className="flex items-start gap-3 text-sm">
                         <Snowflake className="mt-0.5 h-4 w-4 shrink-0 text-sky-600" />
                         <div>
-                            <p className="font-medium text-sky-900">Approvals frozen</p>
-                            <p className="text-sky-800/80">
-                                {user.activeFreeze?.reason ?? "This instructor cannot approve borrows on mobile."}
-                                {user.activeFreeze?.frozenAt && ` Since ${FormattedDateTime(user.activeFreeze.frozenAt)}.`}
+                            <p className="font-medium text-sky-900">
+                                Approvals frozen · {freezes.length} active freeze{freezes.length !== 1 ? "s" : ""}
                             </p>
+                            <p className="text-sky-800/80">This instructor cannot approve borrows on mobile until every freeze is lifted.</p>
                         </div>
                     </div>
-                    {canResolvePenalties(viewer.role) && user.activeFreeze && (
-                        <button
-                            type="button"
-                            onClick={() => setIsLiftOpen(true)}
-                            className="shrink-0 rounded-lg border border-sky-200 bg-white px-3 py-1.5 text-sm font-medium text-sky-800 transition-colors hover:bg-sky-100"
-                        >
-                            Lift freeze
-                        </button>
-                    )}
+                    <ul className="mt-3 divide-y divide-sky-100 overflow-hidden rounded-lg border border-sky-100 bg-white">
+                        {freezes.map((freeze) => (
+                            <li key={freeze.id} className="flex items-center gap-3 px-3 py-2 text-sm">
+                                <div className="min-w-0 flex-1">
+                                    <p className="font-medium text-slate-900">
+                                        {VT.detail.markReason[freeze.reason] ?? freeze.reason}
+                                        <span className="ml-2 font-mono text-xs font-normal text-slate-500">{freeze.loanNo}</span>
+                                    </p>
+                                    <p className="text-xs text-slate-500">Since {FormattedDateTime(freeze.frozenAt)}</p>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => setLiftFreezeId(freeze.id)}
+                                    className="shrink-0 rounded-md px-2.5 py-1 text-xs font-medium text-sky-800 transition-colors hover:bg-sky-50"
+                                >
+                                    Lift freeze
+                                </button>
+                            </li>
+                        ))}
+                    </ul>
                 </div>
             )}
 
@@ -204,21 +220,26 @@ const ViewUserCredentials = ({ user, isOpen, onClose }: ViewUserCredentialsProps
 
             {isKioskAddOpen && <AddCardKioskDialog user={user} onClose={() => setIsKioskAddOpen(false)} />}
 
-            {isLiftOpen && user.activeFreeze && (
+            {liftFreezeId && (
                 <ReasonDialog
                     title="Lift approval freeze"
                     subtitle={fullName(user)}
                     confirmLabel="Lift freeze"
                     tone="success"
                     isSubmitting={liftFreeze.isPending}
-                    onClose={() => setIsLiftOpen(false)}
+                    onClose={() => setLiftFreezeId(null)}
                     onConfirm={(reason) =>
                         liftFreeze.mutate(
-                            { id: user.activeFreeze!.id, data: { reason } },
+                            { id: liftFreezeId, data: { reason } },
                             {
                                 onSuccess: () => {
-                                    setIsLiftOpen(false);
-                                    showToast.success("Freeze Lifted", `${fullName(user)} can approve borrows again.`);
+                                    setLiftFreezeId(null);
+                                    showToast.success(
+                                        "Freeze Lifted",
+                                        freezes.length > 1
+                                            ? `${freezes.length - 1} freeze${freezes.length - 1 !== 1 ? "s" : ""} still active for ${fullName(user)}.`
+                                            : `${fullName(user)} can approve borrows again.`,
+                                    );
                                 },
                                 onError: (err) => showToast.error("Not Lifted", getErrorMessage(err, "Failed to lift freeze.")),
                             },
