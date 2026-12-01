@@ -19,7 +19,7 @@ import { FormattedDateTime } from "./FormattedDateTime";
 import { formatEnum, formatRole, fullName, initials, normalizeHexUid } from "../lib/utils";
 import CardStatusPill from "./CardStatusPill";
 import { ArchiveDialog, DeletedNotice, DetailHeader, DetailSection, InfoRow, InitialsAvatar, NeutralBadge } from "./ArchiveDetailShell";
-import { useAddAuthCard, useLiftFreeze, useUpdateAuthCard, useViolations } from "../hooks/userHooks";
+import { useAddAuthCard, useLiftFreeze, useRevokeAuthCard, useUpdateAuthCard, useViolations } from "../hooks/userHooks";
 import { freezesByInstructor } from "../lib/violations";
 import { useAllRooms } from "../hooks/assetHooks";
 import { VIOLATIONS_CONTENT as VT } from "../constants/violationsContent";
@@ -41,6 +41,8 @@ const ViewUserCredentials = ({ user, isOpen, onClose }: ViewUserCredentialsProps
     const { data: rooms = [] } = useQuery(useAllRooms());
     const addCard = useAddAuthCard();
     const updateCard = useUpdateAuthCard();
+    const revokeCard = useRevokeAuthCard();
+    const cardBusy = updateCard.isPending || revokeCard.isPending;
     const liftFreeze = useLiftFreeze();
     const [newCardUid, setNewCardUid] = useState("");
     const [liftFreezeId, setLiftFreezeId] = useState<string | null>(null);
@@ -77,11 +79,11 @@ const ViewUserCredentials = ({ user, isOpen, onClose }: ViewUserCredentialsProps
         );
     };
 
+    // Lost and revoked use POST /auth-cards/{id}/revoke; "found" puts a lost card back to ACTIVE.
     const handleCardStatus = (cardId: string, status: CardStatus) => {
-        updateCard.mutate(
-            { cardId, data: { status } },
-            { onError: (err) => showToast.error("Card Not Updated", cardStatusErrorMessage(err, "Failed to update card.")) },
-        );
+        const callbacks = { onError: (err: unknown) => showToast.error("Card Not Updated", cardStatusErrorMessage(err, "Failed to update card.")) };
+        if (status === "ACTIVE") updateCard.mutate({ cardId, data: { status } }, callbacks);
+        else revokeCard.mutate({ cardId, status }, callbacks);
     };
 
     // The same physical card can appear more than once (revoked, then issued again), so key on id.
@@ -97,12 +99,12 @@ const ViewUserCredentials = ({ user, isOpen, onClose }: ViewUserCredentialsProps
             <CardStatusPill status={card.status} />
             {canManage && card.status === "ACTIVE" && (
                 <div className="flex gap-1">
-                    <button type="button" onClick={() => handleCardStatus(card.id, "LOST")} disabled={updateCard.isPending} className="rounded-md px-2 py-1 text-xs font-medium text-amber-700 hover:bg-amber-50 disabled:opacity-50">Lost</button>
-                    <button type="button" onClick={() => handleCardStatus(card.id, "REVOKED")} disabled={updateCard.isPending} className="rounded-md px-2 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50 disabled:opacity-50">Revoke</button>
+                    <button type="button" onClick={() => handleCardStatus(card.id, "LOST")} disabled={cardBusy} className="rounded-md px-2 py-1 text-xs font-medium text-amber-700 hover:bg-amber-50 disabled:opacity-50">Lost</button>
+                    <button type="button" onClick={() => handleCardStatus(card.id, "REVOKED")} disabled={cardBusy} className="rounded-md px-2 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50 disabled:opacity-50">Revoke</button>
                 </div>
             )}
             {canManage && card.status === "LOST" && (
-                <button type="button" onClick={() => handleCardStatus(card.id, "ACTIVE")} disabled={updateCard.isPending} className="rounded-md px-2 py-1 text-xs font-medium text-emerald-700 hover:bg-emerald-50 disabled:opacity-50">Found</button>
+                <button type="button" onClick={() => handleCardStatus(card.id, "ACTIVE")} disabled={cardBusy} className="rounded-md px-2 py-1 text-xs font-medium text-emerald-700 hover:bg-emerald-50 disabled:opacity-50">Found</button>
             )}
         </div>
     );
