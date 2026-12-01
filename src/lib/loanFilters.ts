@@ -5,7 +5,7 @@ import type { LoanDto, LoanStatus } from "../@types/types";
 export type LoanStatusFilter = "all" | LoanStatus;
 export type LoanSortOrder = "newest" | "due";
 
-export const LOAN_STATUS_FILTERS: LoanStatusFilter[] = ["all", "ACTIVE", "OVERDUE", "RETURNED", "MISSING"];
+export const LOAN_STATUS_FILTERS: LoanStatusFilter[] = ["all", "ACTIVE", "OVERDUE", "RETURNED", "MISSING", "CANCELLED"];
 
 export const isLoanStatusFilter = (value: unknown): value is LoanStatusFilter =>
   typeof value === "string" && (LOAN_STATUS_FILTERS as string[]).includes(value);
@@ -21,7 +21,7 @@ const time = (iso: string | null | undefined) => {
 };
 
 export const countByStatus = (loans: LoanDto[]): Record<LoanStatusFilter, number> => {
-  const counts: Record<LoanStatusFilter, number> = { all: loans.length, ACTIVE: 0, OVERDUE: 0, RETURNED: 0, MISSING: 0 };
+  const counts: Record<LoanStatusFilter, number> = { all: loans.length, ACTIVE: 0, OVERDUE: 0, RETURNED: 0, MISSING: 0, CANCELLED: 0 };
   for (const loan of loans) counts[loan.status] += 1;
   return counts;
 };
