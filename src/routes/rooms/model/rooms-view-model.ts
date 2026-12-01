@@ -3,10 +3,20 @@ import { useQuery } from "@tanstack/react-query";
 import { DoorOpen, MonitorSmartphone, WifiOff, Warehouse } from "lucide-react";
 import type { RoomDto, StationDto, StationHealth } from "../../../@types/types";
 import { useAllRooms } from "../../../hooks/assetHooks";
-import { useAllStations, useDeleteRoom, useDeleteStation, useRoomOccupancy } from "../../../hooks/roomHooks";
+import {
+  useAllStations,
+  useDeleteRoom,
+  useDeleteStation,
+  useDeletedRooms,
+  useDeletedStations,
+  useRestoreRoom,
+  useRestoreStation,
+  useRoomOccupancy,
+  useRotateStationKey,
+} from "../../../hooks/roomHooks";
 import { showToast } from "../../../components/AppToast";
 import { getErrorMessage } from "../../../components/form/FormKit";
-import { UserData, canManageRooms } from "../../../utils/usersData/userData";
+import { UserData, canManageRooms, isAdmin } from "../../../utils/usersData/userData";
 import { ROOMS_CONTENT as T } from "../../../constants/roomsContent";
 
 export type KindFilter = (typeof T.kindFilters)[number]["value"];
@@ -28,6 +38,15 @@ export const useRoomsViewModel = () => {
   const stationsQuery = useQuery(useAllStations());
   const deleteRoom = useDeleteRoom();
   const deleteStation = useDeleteStation();
+  const rotateKey = useRotateStationKey();
+  const restoreRoom = useRestoreRoom();
+  const restoreStation = useRestoreStation();
+  const canRestore = isAdmin(viewer.role);
+  const [showDeleted, setShowDeleted] = useState(false);
+  const { data: deletedRooms = [] } = useQuery(useDeletedRooms(canRestore && showDeleted));
+  const { data: deletedStations = [] } = useQuery(useDeletedStations(canRestore && showDeleted));
+  const [issuedKey, setIssuedKey] = useState<{ stationCode: string; key: string } | null>(null);
+  const [stationToRotate, setStationToRotate] = useState<StationDto | null>(null);
 
   const [search, setSearch] = useState("");
   const [kind, setKind] = useState<KindFilter>("all");
@@ -77,6 +96,30 @@ export const useRoomsViewModel = () => {
     });
   };
 
+  const confirmRotateKey = () => {
+    if (!stationToRotate) return;
+    rotateKey.mutate(stationToRotate.id, {
+      onSuccess: (station) => {
+        if (station.key) setIssuedKey({ stationCode: station.stationCode, key: station.key });
+        else showToast.success(T.toast.keyRotated, station.stationCode);
+      },
+      onError: (err) => showToast.error(T.toast.actionFailed, getErrorMessage(err, T.toast.rotateFailed)),
+      onSettled: () => setStationToRotate(null),
+    });
+  };
+
+  const onKeyIssued = (station: StationDto) => {
+    if (station.key) setIssuedKey({ stationCode: station.stationCode, key: station.key });
+  };
+
+  const restore = (kind: "room" | "station", id: string, label: string) => {
+    const mutation = kind === "room" ? restoreRoom : restoreStation;
+    mutation.mutate(id, {
+      onSuccess: () => showToast.success(kind === "room" ? T.toast.roomRestored : T.toast.stationRestored, label),
+      onError: (err) => showToast.error(T.toast.actionFailed, getErrorMessage(err, T.toast.restoreFailed)),
+    });
+  };
+
   const confirmDeleteStation = () => {
     if (!stationToDelete) return;
     deleteStation.mutate(stationToDelete.id, {
@@ -119,6 +162,21 @@ export const useRoomsViewModel = () => {
     stats,
     confirmDeleteRoom,
     confirmDeleteStation,
+    canRestore,
+    showDeleted,
+    setShowDeleted,
+    deletedRooms,
+    deletedStations,
+    restore,
+    restoreRoom,
+    restoreStation,
+    rotateKey,
+    stationToRotate,
+    setStationToRotate,
+    confirmRotateKey,
+    issuedKey,
+    setIssuedKey,
+    onKeyIssued,
   };
 };
 
