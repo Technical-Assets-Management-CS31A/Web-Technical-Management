@@ -24,6 +24,7 @@ import {
   getStudentFingerprintsApi,
   getStudentApi,
   getStudentStandingApi,
+  getViolationsApi,
   getUserApi,
   importStudentsApi,
   listStudentsApi,
@@ -44,6 +45,7 @@ import type { StudentListParams } from "../@types/types";
 export const USERS_KEY = ["users"] as const;
 export const STUDENTS_KEY = ["students"] as const;
 export const SECTIONS_KEY = ["sections"] as const;
+export const VIOLATIONS_KEY = ["violations"] as const;
 
 // ── Signed-in account ────────────────────────────────────────────────────────
 
@@ -136,8 +138,34 @@ export const useCancelCardEnrollment = () =>
   useMutation({ mutationFn: cancelCardEnrollmentApi, mutationKey: ["card-enrollment-cancel"] });
 
 export const useLiftFreeze = () => {
-  const onSuccess = useInvalidateUsers();
+  const queryClient = useQueryClient();
+  const invalidateUsers = useInvalidateUsers();
+  const onSuccess = () => {
+    invalidateUsers();
+    queryClient.invalidateQueries({ queryKey: VIOLATIONS_KEY });
+  };
   return useMutation({ mutationFn: liftFreezeApi, mutationKey: ["lift-freeze"], onSuccess });
+};
+
+/**
+ * Lift several freezes with one audit reason. The backend lifts one freeze per call, so this sends them in
+ * parallel and reports how many went through; the rest stay listed and selected for a retry.
+ */
+export const useLiftFreezes = () => {
+  const queryClient = useQueryClient();
+  const invalidateUsers = useInvalidateUsers();
+  return useMutation({
+    mutationKey: ["lift-freezes"],
+    mutationFn: async ({ ids, reason }: { ids: string[]; reason: string }) => {
+      const results = await Promise.allSettled(ids.map((id) => liftFreezeApi({ id, data: { reason } })));
+      const failedIds = ids.filter((_, i) => results[i].status === "rejected");
+      return { lifted: ids.length - failedIds.length, failedIds };
+    },
+    onSettled: () => {
+      invalidateUsers();
+      queryClient.invalidateQueries({ queryKey: VIOLATIONS_KEY });
+    },
+  });
 };
 
 // ── Students ─────────────────────────────────────────────────────────────────
@@ -246,8 +274,22 @@ const useInvalidateStanding = () => {
     queryClient.invalidateQueries({ queryKey: STUDENTS_KEY });
     queryClient.invalidateQueries({ queryKey: USERS_KEY });
     queryClient.invalidateQueries({ queryKey: ["loans"] });
+    queryClient.invalidateQueries({ queryKey: VIOLATIONS_KEY });
   };
 };
+
+/**
+ * GET /violations: the only source of frozen instructors (GET /users has no freeze fields), of what each
+ * student owes, and of event-loan liabilities. Admin and tech staff only; pass enabled=false for other roles.
+ */
+export const useViolations = (enabled = true) =>
+  queryOptions({
+    queryFn: getViolationsApi,
+    queryKey: VIOLATIONS_KEY,
+    enabled,
+    staleTime: 0,
+    gcTime: 5 * 60 * 1000,
+  });
 
 export const useClearWarning = () => {
   const onSuccess = useInvalidateStanding();
