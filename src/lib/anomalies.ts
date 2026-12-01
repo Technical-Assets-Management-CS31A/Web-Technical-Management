@@ -64,10 +64,9 @@ export const queueRows = (
     .filter((a) => (view === "active" ? isActiveAnomaly(a) : a.status === "RESOLVED"))
     .filter((a) => type === "all" || a.type === type)
     .filter((a) => matchesAnomalySearch(a, q))
+    // Newest first: the last anomaly raised (or resolved, in the resolved view) is at the top.
     .sort((a, b) =>
-      view === "active"
-        ? Number(a.status === "ACKNOWLEDGED") - Number(b.status === "ACKNOWLEDGED") || time(detectedAtOf(a)) - time(detectedAtOf(b))
-        : time(b.resolvedAt ?? b.createdAt) - time(a.resolvedAt ?? a.createdAt),
+      view === "active" ? time(detectedAtOf(b)) - time(detectedAtOf(a)) : time(b.resolvedAt ?? b.createdAt) - time(a.resolvedAt ?? a.createdAt),
     );
 
 /** How long an anomaly has been waiting, e.g. "45s", "12m", "3h 5m", "2d 4h". */
