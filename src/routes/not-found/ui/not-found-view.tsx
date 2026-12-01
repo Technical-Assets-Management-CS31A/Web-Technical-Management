@@ -1,5 +1,4 @@
-import { Link } from "@tanstack/react-router";
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import logo from "../../../assets/newAclcLogo.webp";
 import { NOT_FOUND_CONTENT as T } from "../../../constants/notFoundContent";
 import type { NotFoundViewModel } from "../model/not-found-view-model";
@@ -33,22 +32,15 @@ export default function NotFoundView({ requestedPath, year, goBack }: NotFoundVi
             </p>
           )}
 
-          <div className="mt-8 flex flex-col-reverse gap-3 sm:flex-row">
+          <div className="mt-8">
             <button
               type="button"
               onClick={goBack}
-              className="flex h-11 items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-5 text-sm font-semibold text-slate-700 transition-colors hover:border-slate-400 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-600/20"
+              className="group flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-5 text-sm font-semibold text-white transition-colors hover:bg-blue-700 active:bg-blue-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-600/30 sm:w-auto"
             >
-              <ArrowLeft className="h-4 w-4" />
-              {T.secondaryButton}
+              <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-0.5" />
+              {T.backButton}
             </button>
-            <Link
-              to="/home/dashboard"
-              className="group flex h-11 items-center justify-center gap-2 rounded-lg bg-blue-600 px-5 text-sm font-semibold text-white transition-colors hover:bg-blue-700 active:bg-blue-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-600/30"
-            >
-              {T.primaryButton}
-              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-            </Link>
           </div>
         </div>
       </main>
