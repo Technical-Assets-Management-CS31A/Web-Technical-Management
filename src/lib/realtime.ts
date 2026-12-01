@@ -24,6 +24,7 @@ export const REALTIME_EVENTS = [
   "warning.issued",
   "station.healthChanged",
   "scan.recorded",
+  "borrower.flagged",
 ] as const satisfies readonly RealtimeEventName[];
 
 // The backend maps LiveHub at /hubs/live (tams-backend Program.cs).
@@ -69,14 +70,16 @@ export const QUERY_KEYS_BY_EVENT: Record<RealtimeEventName, readonly string[]> =
   "asset.statusChanged": ["assets", "loans", "dashboard", "kioskSessions"],
   "loan.created": ["loans", "assets", "dashboard", "kioskSessions"],
   // Overdue issues a mark and a hold, and freezes the approving instructor (FR-6.4 to 6.6).
-  "loan.overdue": ["loans", "dashboard", "students", "standing", "users", "violations"],
+  "loan.overdue": ["loans", "dashboard", "students", "standing", "users", "violations", "notifications"],
   "room.occupancyChanged": ["dashboard", "loans", "room-occupancy"],
   "anomaly.raised": ["dashboard", "loans", "assets", "anomalies"],
   "anomaly.resolved": ["dashboard", "loans", "assets", "anomalies"],
   // A 4th warning also issues a mark and freezes the instructor (FR-6.2).
-  "warning.issued": ["students", "standing", "loans", "users", "violations"],
+  "warning.issued": ["students", "standing", "loans", "users", "violations", "notifications"],
   "station.healthChanged": ["dashboard", "stations"],
   "scan.recorded": ["dashboard", "room-occupancy"],
+  // Tech staff also get a BORROWER_FLAGGED notification row.
+  "borrower.flagged": ["notifications", "events", "loans"],
 };
 
 /** Every key root any event touches: refreshed after a reconnect, since events sent during the gap are lost. */
