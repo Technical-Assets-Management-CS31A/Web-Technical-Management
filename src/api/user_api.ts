@@ -3,6 +3,7 @@ import { fetchAllPages, toListQuery, toPaged, unwrap } from "./paging";
 import type {
   AuthCardRequest,
   CardEnrollmentDto,
+  CardStatus,
   EnrolledFingerDto,
   EnrollmentSessionDto,
   CreateUserRequest,
@@ -60,15 +61,42 @@ export const deleteUserApi = async (id: string) => {
   return response.data;
 };
 
+// PUT /users/{id} does not change status: these two do (admin only; the last active admin cannot be deactivated).
+export const setUserActiveApi = async ({ id, active }: { id: string; active: boolean }) => {
+  const response = await api.post(`/users/${id}/${active ? "activate" : "deactivate"}`);
+  return unwrap(response.data);
+};
+
+/** Admin only. Signs the user out everywhere and returns a one-time temporary password to hand over. */
+export const resetUserPasswordApi = async (id: string): Promise<{ userId: string; temporaryPassword: string }> => {
+  const response = await api.post(`/users/${id}/reset-password`);
+  return unwrap(response.data);
+};
+
 // Team call: restore is not in the PRD.
 export const restoreUserApi = async (id: string) => {
   const response = await api.post(`/users/${id}/restore`);
   return response.data;
 };
 
+// The backend route is POST /auth-cards with the owner in the body (a new card is always ACTIVE).
 export const addAuthCardApi = async ({ userId, data }: { userId: string; data: AuthCardRequest }) => {
-  const response = await api.post(`/users/${userId}/auth-cards`, data);
-  return response.data;
+  const response = await api.post("/auth-cards", { cardUid: data.cardUid, userId });
+  return unwrap(response.data);
+};
+
+/** Retires a card as LOST or REVOKED. The row stays as history of who held the UID. */
+export const revokeAuthCardApi = async ({ cardId, status }: { cardId: string; status: Exclude<CardStatus, "ACTIVE"> }) => {
+  const response = await api.post(`/auth-cards/${cardId}/revoke`, { status });
+  return unwrap(response.data);
+};
+
+/** Lost or damaged card: retires the old UID and issues a new one to the same person in one step. */
+export const replaceAuthCardApi = async (
+  { cardId, newCardUid, oldStatus }: { cardId: string; newCardUid: string; oldStatus: Exclude<CardStatus, "ACTIVE"> },
+) => {
+  const response = await api.post(`/auth-cards/${cardId}/replace`, { newCardUid, oldStatus });
+  return unwrap(response.data);
 };
 
 export const updateAuthCardApi = async ({ cardId, data }: { cardId: string; data: Pick<AuthCardRequest, "status"> }) => {
@@ -182,6 +210,11 @@ export const createSectionApi = async (data: SectionForm): Promise<SectionDto> =
   return unwrap(response.data);
 };
 
+export const updateSectionApi = async ({ id, data }: { id: string; data: SectionForm }): Promise<SectionDto> => {
+  const response = await api.put(`/sections/${id}`, data);
+  return unwrap(response.data);
+};
+
 // ── Standing and penalty resolution ──────────────────────────────────────────
 
 // Frozen instructors only come from here; GET /users carries no freeze fields.
@@ -239,6 +272,12 @@ export const getEnrollmentSessionApi = async (sessionId: string): Promise<Enroll
 export const cancelEnrollmentSessionApi = async (sessionId: string): Promise<EnrollmentSessionDto> => {
   const response = await api.post(`/enrollment/sessions/${sessionId}/cancel`);
   return unwrap(response.data);
+};
+
+/** Deletes one enrolled finger's template (fingerIndex 0-9, as the enrolled list reports it). */
+export const deleteFingerprintApi = async ({ studentId, fingerIndex }: { studentId: string; fingerIndex: number }) => {
+  const response = await api.delete(`/students/${studentId}/fingerprints/${fingerIndex}`);
+  return response.data;
 };
 
 export const getStudentFingerprintsApi = async (studentId: string): Promise<EnrolledFingerDto[]> => {
