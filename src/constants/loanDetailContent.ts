@@ -29,6 +29,7 @@ export const LOAN_DETAIL_CONTENT = {
     timeline: "Timeline",
     ledger: "Approval ledger",
     notes: "Notes",
+    manual: "Recorded manually",
   },
   fields: {
     student: "Student",
@@ -39,6 +40,12 @@ export const LOAN_DETAIL_CONTENT = {
     coordinator: "Coordinator",
     loanNo: "Loan No.",
     asset: "Asset",
+    borrower: "Holds the items",
+    borrowerId: "Borrower ID",
+    noBorrower: "Not recorded yet",
+    recordedBy: "Recorded by",
+    manualReason: "Why the kiosk was bypassed",
+    paperRef: "Paper slip",
   },
   ledger: {
     empty: "No approval entries recorded for this loan.",
@@ -51,7 +58,21 @@ export const LOAN_DETAIL_CONTENT = {
   actions: {
     changeRoom: "Change room",
     markMissing: "Mark missing",
-    readOnlyHint: "Loans are created and returned only at the kiosk.",
+    voidLoan: "Void loan",
+    setBorrower: "Set borrower",
+    readOnlyHint: "Loans are made at the kiosk, or recorded on the Loans page while a station is down.",
+  },
+  voidDialog: {
+    title: "Void event loan",
+    confirm: "Void loan",
+    warning: "The loan is cancelled and the item goes back to storage. Only possible before it reached the venue.",
+    reasonLabel: "Reason",
+    placeholder: "e.g. Handed out by mistake, never left the counter",
+    successTitle: "Loan Voided",
+    error: "Failed to void the loan.",
+  },
+  borrowerDialog: {
+    title: "Event borrower",
   },
   missingDialog: {
     title: "Mark asset missing",
