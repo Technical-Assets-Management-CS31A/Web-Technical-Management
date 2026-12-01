@@ -5,6 +5,11 @@ import {
   createStationApi,
   deleteRoomApi,
   deleteStationApi,
+  deletedRoomsApi,
+  deletedStationsApi,
+  restoreRoomApi,
+  restoreStationApi,
+  rotateStationKeyApi,
   updateRoomApi,
   updateStationApi,
 } from "../api/room_api";
@@ -73,4 +78,37 @@ export const useUpdateStation = () => {
 export const useDeleteStation = () => {
   const onSuccess = useInvalidateRooms();
   return useMutation({ mutationFn: deleteStationApi, mutationKey: ["delete-station"], onSuccess });
+};
+
+export const useRotateStationKey = () => {
+  const onSuccess = useInvalidateRooms();
+  return useMutation({ mutationFn: rotateStationKeyApi, mutationKey: ["rotate-station-key"], onSuccess });
+};
+
+// ── Deleted rooms and stations (restore is admin only) ───────────────────────
+
+export const useDeletedRooms = (enabled: boolean) =>
+  queryOptions({
+    queryKey: [...ROOMS_KEY, "deleted"],
+    queryFn: deletedRoomsApi,
+    enabled,
+    staleTime: 30 * 1000,
+  });
+
+export const useDeletedStations = (enabled: boolean) =>
+  queryOptions({
+    queryKey: [...STATIONS_KEY, "deleted"],
+    queryFn: deletedStationsApi,
+    enabled,
+    staleTime: 30 * 1000,
+  });
+
+export const useRestoreRoom = () => {
+  const onSuccess = useInvalidateRooms();
+  return useMutation({ mutationFn: restoreRoomApi, mutationKey: ["restore-room"], onSuccess });
+};
+
+export const useRestoreStation = () => {
+  const onSuccess = useInvalidateRooms();
+  return useMutation({ mutationFn: restoreStationApi, mutationKey: ["restore-station"], onSuccess });
 };
