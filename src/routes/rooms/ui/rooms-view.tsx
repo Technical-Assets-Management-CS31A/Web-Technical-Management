@@ -1,10 +1,12 @@
-import { Activity, Building2, DoorOpen, MonitorSmartphone, Package, Pencil, Plus, Search, Trash2, Truck, Warehouse } from "lucide-react";
+import { Activity, Building2, DoorOpen, KeyRound, MonitorSmartphone, Package, Pencil, Plus, Search, Trash2, Truck, Warehouse } from "lucide-react";
 import SearchBar from "../../../components/SearchBar";
 import ErrorTable from "../../../components/ErrorTables";
 import PopUpModal from "../../../components/PopUpModal";
 import RoomFormDialog from "../../../components/RoomFormDialog";
 import StationFormDialog from "../../../components/StationFormDialog";
 import StationHealthPill from "../../../components/StationHealthPill";
+import StationKeyDialog from "../../../components/StationKeyDialog";
+import { DeletedBadge, RestoreButton, ShowDeletedToggle } from "../../../components/DeletedRecords";
 import { HEALTH_DOT } from "../../../components/stationHealth";
 import { FormattedDateTime } from "../../../components/FormattedDateTime";
 import { RoomsSkeletonLoader } from "./rooms-skeleton";
@@ -39,6 +41,21 @@ export default function RoomsView(vm: RoomsViewModel) {
     stats,
     confirmDeleteRoom,
     confirmDeleteStation,
+    canRestore,
+    showDeleted,
+    setShowDeleted,
+    deletedRooms,
+    deletedStations,
+    restore,
+    restoreRoom,
+    restoreStation,
+    rotateKey,
+    stationToRotate,
+    setStationToRotate,
+    confirmRotateKey,
+    issuedKey,
+    setIssuedKey,
+    onKeyIssued,
   } = vm;
 
   if (roomsQuery.isPending) return <RoomsSkeletonLoader />;
@@ -54,17 +71,60 @@ export default function RoomsView(vm: RoomsViewModel) {
             <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-900">{T.title}</h1>
             <p className="mt-1 max-w-xl text-sm text-slate-500">{T.description}</p>
           </div>
-          {canManage && (
-            <button
-              type="button"
-              onClick={() => setRoomDialog({})}
-              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white shadow-sm shadow-blue-600/20 transition-all hover:bg-blue-700 active:scale-[0.98]"
-            >
-              <Plus className="h-4 w-4" />
-              {T.newRoom}
-            </button>
+          {(canManage || canRestore) && (
+            <div className="flex shrink-0 gap-2">
+              {canRestore && <ShowDeletedToggle checked={showDeleted} onChange={setShowDeleted} />}
+              {canManage && (
+                <button
+                  type="button"
+                  onClick={() => setRoomDialog({})}
+                  className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white shadow-sm shadow-blue-600/20 transition-all hover:bg-blue-700 active:scale-[0.98]"
+                >
+                  <Plus className="h-4 w-4" />
+                  {T.newRoom}
+                </button>
+              )}
+            </div>
           )}
         </header>
+
+        {canRestore && showDeleted && (
+          <section className="rounded-xl border border-amber-200 bg-amber-50/40 px-5 py-4">
+            <h2 className="text-sm font-semibold text-slate-900">{T.deleted.title}</h2>
+            <p className="mt-0.5 text-xs text-slate-500">{T.deleted.hint}</p>
+            <div className="mt-3 grid gap-4 md:grid-cols-2">
+              {([
+                { label: T.deleted.rooms, kind: "room" as const, rows: deletedRooms.map((r) => ({ id: r.id, title: r.code, sub: r.name })), pending: restoreRoom },
+                { label: T.deleted.stations, kind: "station" as const, rows: deletedStations.map((s) => ({ id: s.id, title: s.stationCode, sub: formatEnum(s.type) })), pending: restoreStation },
+              ]).map((group) => (
+                <div key={group.kind}>
+                  <h3 className="mb-1.5 text-xs font-medium uppercase tracking-wider text-slate-400">{group.label} · {group.rows.length}</h3>
+                  {group.rows.length === 0 ? (
+                    <p className="text-sm text-slate-500">{T.deleted.empty}</p>
+                  ) : (
+                    <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200 bg-white">
+                      {group.rows.map((row) => (
+                        <li key={row.id} className="flex items-center justify-between gap-3 px-3 py-2">
+                          <span className="min-w-0">
+                            <span className="flex items-center gap-2">
+                              <span className="font-mono text-sm font-medium text-slate-900">{row.title}</span>
+                              <DeletedBadge />
+                            </span>
+                            <span className="block truncate text-xs text-slate-500">{row.sub}</span>
+                          </span>
+                          <RestoreButton
+                            onRestore={() => restore(group.kind, row.id, row.title)}
+                            isRestoring={group.pending.isPending && group.pending.variables === row.id}
+                          />
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
 
         {/* Summary */}
         <section className="grid grid-cols-2 gap-4 lg:grid-cols-4">
@@ -300,6 +360,17 @@ export default function RoomsView(vm: RoomsViewModel) {
                               {canManage && (
                                 <td className="px-4 py-3">
                                   <div className="flex justify-end gap-1">
+                                    {station.type === "ROOM_STATION" && (
+                                      <button
+                                        type="button"
+                                        onClick={() => setStationToRotate(station)}
+                                        aria-label={`${T.actions.rotateKey} ${station.stationCode}`}
+                                        title={T.actions.rotateKey}
+                                        className="rounded-md p-1.5 text-slate-400 transition-colors hover:bg-amber-50 hover:text-amber-700"
+                                      >
+                                        <KeyRound className="h-4 w-4" />
+                                      </button>
+                                    )}
                                     <button
                                       type="button"
                                       onClick={() => setStationDialog({ station })}
@@ -336,7 +407,7 @@ export default function RoomsView(vm: RoomsViewModel) {
       {roomDialog && <RoomFormDialog room={roomDialog.room} onClose={() => setRoomDialog(null)} />}
 
       {stationDialog && (
-        <StationFormDialog station={stationDialog.station} roomId={selectedRoom?.id} onClose={() => setStationDialog(null)} />
+        <StationFormDialog station={stationDialog.station} roomId={selectedRoom?.id} onClose={() => setStationDialog(null)} onKeyIssued={onKeyIssued} />
       )}
 
       {roomToDelete && (
@@ -348,6 +419,21 @@ export default function RoomsView(vm: RoomsViewModel) {
           onHandleConfirmAction={confirmDeleteRoom}
           isLoading={deleteRoom.isPending}
         />
+      )}
+
+      {stationToRotate && (
+        <PopUpModal
+          title={T.rotateModal.title}
+          label={T.rotateModal.label}
+          noun={T.rotateModal.noun}
+          onHandleCancelAction={() => setStationToRotate(null)}
+          onHandleConfirmAction={confirmRotateKey}
+          isLoading={rotateKey.isPending}
+        />
+      )}
+
+      {issuedKey && (
+        <StationKeyDialog stationCode={issuedKey.stationCode} stationKey={issuedKey.key} onClose={() => setIssuedKey(null)} />
       )}
 
       {stationToDelete && (
