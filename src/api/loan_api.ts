@@ -1,4 +1,3 @@
-import { isAxiosError } from "axios";
 import { api } from "./axios";
 import { fetchAllPages, toListQuery, toPaged, unwrap } from "./paging";
 import type {
@@ -89,25 +88,14 @@ export const stationHealthApi = async (): Promise<StationHealthDto[]> => {
 
 // ── Kiosk sessions ───────────────────────────────────────────────────────────
 
-// The backend has no staff-facing list of active kiosk sessions yet (its /kiosk routes use station auth).
-// A 404 is read as "not available": an empty list, and no more requests for the rest of the page's life.
-let kioskSessionListMissing = false;
-
+// Open kiosk sessions, staff view (ADMIN, TECH_STAFF, CUSTODIAN). The counter page, photo capture and status board poll it.
 export const activeKioskSessionsApi = async (): Promise<CheckoutSessionDto[]> => {
-  if (kioskSessionListMissing) return [];
-  try {
-    const response = await api.get("/kiosk/sessions", { params: { active: true } });
-    return unwrap<CheckoutSessionDto[] | undefined>(response.data) ?? [];
-  } catch (error) {
-    if (isAxiosError(error) && error.response?.status === 404) {
-      kioskSessionListMissing = true;
-      return [];
-    }
-    throw error;
-  }
+  const response = await api.get("/kiosk/sessions", { params: { active: true } });
+  return unwrap<CheckoutSessionDto[] | undefined>(response.data) ?? [];
 };
 
 // PRD 6.2 step 5. Used to read a session's final result after it leaves the active list.
+// The /kiosk/sessions/{id} routes accept a staff token as long as no X-Station-Code header is sent.
 export const getKioskSessionApi = async (id: string): Promise<CheckoutSessionDto> => {
   const response = await api.get(`/kiosk/sessions/${id}`);
   return unwrap(response.data);
@@ -123,8 +111,8 @@ export const uploadSessionPhotoApi = async ({ sessionId, photo }: { sessionId: s
   return response.data;
 };
 
-// Team call: the PRD has no endpoint for this. After the photo retry fails, the session ends FAILED
-// with failure_code PHOTO_FAILED and the kiosk LCD shows "Camera error / Borrow denied / See lab staff".
+// After the photo retry fails, the session ends FAILED with failure_code PHOTO_FAILED (the backend
+// ignores the body: a camera failure is the only reason it accepts) and the kiosk LCD shows "Camera error / Borrow denied / See lab staff".
 export const failKioskSessionApi = async ({ sessionId, data }: { sessionId: string; data: FailSessionRequest }) => {
   const response = await api.post(`/kiosk/sessions/${sessionId}/fail`, data);
   return response.data;
