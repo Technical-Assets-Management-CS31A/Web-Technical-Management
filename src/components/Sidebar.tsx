@@ -17,6 +17,7 @@ import { useState, useEffect } from "react";
 import SidebarSkeletonLoader from "./SidebarSkeletonLoader";
 import { useActiveBorrowCount } from "../hooks/useActiveBorrowCount";
 import { useOpenAnomalyCount } from "../hooks/useOpenAnomalyCount";
+import { useViolationCount } from "../hooks/useViolationCount";
 import { useLogoutUser } from "../hooks/authHooks";
 import type { IconType } from "react-icons";
 import { Loader2, Menu, X } from "lucide-react";
@@ -182,6 +183,7 @@ export default function Sidebar() {
   const { mutate, isPending } = useLogoutUser();
   const activeBorrowCount = useActiveBorrowCount();
   const openAnomalyCount = useOpenAnomalyCount();
+  const violationCount = useViolationCount();
 
   const sections: NavSection[] = [
     {
@@ -198,7 +200,7 @@ export default function Sidebar() {
       links: [
         { label: "Loans", link: "/home/loans", icon: BsClipboardCheck, badge: activeBorrowCount },
         { label: "Anomalies", link: "/home/anomalies", icon: MdReportProblem, badge: openAnomalyCount },
-        { label: "Violations", link: "/home/violations", icon: MdGavel },
+        { label: "Violations", link: "/home/violations", icon: MdGavel, badge: violationCount },
         { label: "Counter", link: "/home/rfid-controller", icon: FaWifi },
       ],
     },
