@@ -237,9 +237,11 @@ export default function RoomsView(vm: RoomsViewModel) {
                           {occupancy.incoming.map((loan) => (
                             <li key={loan.loanId} className="flex items-center justify-between gap-3 text-sm">
                               <span className="truncate text-slate-700">
-                                <span className="font-mono text-xs text-slate-500">{loan.asset.assetCode}</span> {loan.asset.name}
+                                <span className="font-mono text-xs text-slate-500">{loan.assetCode}</span> {loan.assetName}
                               </span>
-                              <span className="shrink-0 text-xs text-slate-500">{T.occupancy.due} {FormattedDateTime(loan.transitDeadlineAt)}</span>
+                              {loan.transitDeadlineAt && (
+                                <span className="shrink-0 text-xs text-slate-500">{T.occupancy.due} {FormattedDateTime(loan.transitDeadlineAt)}</span>
+                              )}
                             </li>
                           ))}
                         </ul>
