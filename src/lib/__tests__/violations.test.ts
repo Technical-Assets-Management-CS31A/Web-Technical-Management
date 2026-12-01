@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
-import type { StudentDto, UserDto } from "../../@types/types";
+import type { FrozenInstructorDto, OtherLiabilityDto, StudentDto, UserDto, ViolationStudentDto } from "../../@types/types";
 import {
+  freezesByInstructor,
   frozenInstructorRows,
+  otherLiabilityRows,
+  owedByStudent,
   hasActiveViolation,
   isStudentViolationFilter,
   isViolationsTab,
@@ -38,8 +41,6 @@ const instructor = (overrides: Partial<UserDto> = {}): UserDto => ({
   isEventCoordinator: false,
   defaultRoomId: null,
   status: "ACTIVE",
-  isFrozen: true,
-  activeFreeze: { id: "f1", instructorId: "u1", loanId: "l1", reason: null, status: "ACTIVE", frozenAt: "2026-11-10T00:00:00.000Z" },
   createdAt: "2026-08-01T00:00:00.000Z",
   updatedAt: "2026-08-01T00:00:00.000Z",
   deletedAt: null,
@@ -87,18 +88,33 @@ describe("studentViolationRows", () => {
   });
 });
 
+const frozen = (id: string, fullName: string, ...frozenAt: string[]): FrozenInstructorDto => ({
+  id,
+  fullName,
+  freezes: frozenAt.map((at, n) => ({ id: `${id}-f${n}`, reason: "OVERDUE", frozenAt: at, loanId: `${id}-l${n}`, loanNo: `L-2026-${id}${n}` })),
+});
+
 describe("frozenInstructorRows", () => {
-  it("keeps frozen, live instructors, longest frozen first", () => {
-    const users = [
-      instructor({ id: "new", activeFreeze: { id: "f2", instructorId: "new", status: "ACTIVE", frozenAt: "2026-11-15T00:00:00.000Z" } }),
-      instructor({ id: "old" }),
-      instructor({ id: "free", isFrozen: false, activeFreeze: null }),
-      instructor({ id: "gone", deletedAt: "2026-11-01T00:00:00.000Z" }),
-      instructor({ id: "admin", role: "ADMIN" }),
+  it("lists instructors from GET /violations, latest freeze first, joined to their account", () => {
+    const instructors = [
+      frozen("new", "Ina Instructor", "2026-11-27T12:00:00Z"),
+      frozen("u1", "Ian Instructor", "2026-11-27T10:00:00Z", "2026-11-24T03:00:00Z"),
+      frozen("none", "Nobody", ),
     ];
-    expect(frozenInstructorRows(users, "").map((u) => u.id)).toEqual(["old", "new"]);
-    expect(frozenInstructorRows(users, "emp-001")).toHaveLength(2);
-    expect(frozenInstructorRows(users, "nobody")).toHaveLength(0);
+    const rows = frozenInstructorRows(instructors, [instructor()], "");
+    expect(rows.map((r) => r.id)).toEqual(["new", "u1"]);
+    expect(rows[1]).toMatchObject({ since: "2026-11-24T03:00:00Z", user: { employeeNo: "EMP-001" } });
+    expect(rows[1].freezes.map((f) => f.frozenAt)).toEqual(["2026-11-27T10:00:00Z", "2026-11-24T03:00:00Z"]);
+    expect(rows[0].user).toBeNull();
+  });
+
+  it("searches name, employee no., email and loan no.", () => {
+    const instructors = [frozen("u1", "Ian Instructor", "2026-11-27T10:00:00Z"), frozen("u2", "Ina Instructor", "2026-11-27T10:00:00Z")];
+    const users = [instructor()];
+    expect(frozenInstructorRows(instructors, users, "emp-001").map((r) => r.id)).toEqual(["u1"]);
+    expect(frozenInstructorRows(instructors, users, "ina")).toHaveLength(1);
+    expect(frozenInstructorRows(instructors, users, "l-2026-u20")).toHaveLength(1);
+    expect(frozenInstructorRows(instructors, users, "nobody")).toHaveLength(0);
   });
 });
 
@@ -111,10 +127,10 @@ describe("summarizeViolations", () => {
         student({ id: "c" }),
         student({ id: "d", activeWarningCount: 5, deletedAt: "2026-10-01T00:00:00.000Z" }),
       ],
-      [instructor(), instructor({ id: "u2", isFrozen: false })],
+      [frozen("u1", "Ian Instructor", "2026-11-27T10:00:00Z"), frozen("u2", "Ina Instructor")],
     );
     expect(summary).toMatchObject({ students: 2, warnings: 3, marks: 2, holds: 1, blocked: 1, frozen: 1, warnedStudents: 2 });
-    expect(summary.byFilter).toEqual({ all: 2, warnings: 2, marks: 1, holds: 1 });
+    expect(summary.byFilter).toEqual({ all: 2, warnings: 2, marks: 1, holds: 1, liabilities: 0 });
   });
 });
 
@@ -124,5 +140,38 @@ describe("search param guards", () => {
     expect(isViolationsTab("loans")).toBe(false);
     expect(isStudentViolationFilter("holds")).toBe(true);
     expect(isStudentViolationFilter("freezes")).toBe(false);
+  });
+});
+
+describe("liabilities from GET /violations", () => {
+  const owing = (id: string, outstandingLiabilities: number): ViolationStudentDto => ({
+    id, studentNo: id, fullName: id, sectionCode: "BSCS-3A", standing: "GOOD",
+    activeWarningCount: 0, activeMarkCount: 0, hasActiveHold: false, outstandingLiabilities,
+  });
+
+  it("lists a student who only owes money, under All and Owes", () => {
+    const owed = owedByStudent([owing("a", 1200), owing("c", 0)]);
+    const rows = [student({ id: "a" }), student({ id: "c" })];
+    expect(studentViolationRows(rows, { filter: "all", q: "" }).map((s) => s.id)).toEqual([]);
+    expect(studentViolationRows(rows, { filter: "all", q: "", owed }).map((s) => s.id)).toEqual(["a"]);
+    expect(studentViolationRows(rows, { filter: "liabilities", q: "", owed }).map((s) => s.id)).toEqual(["a"]);
+  });
+
+  it("totals student and event-loan liabilities", () => {
+    const others: OtherLiabilityDto[] = [
+      { id: "o1", loanId: "l1", loanNo: "L-2026-000029", amount: 9500, reason: "MISSING", liableUserId: "u1", liableName: "Iris Instructor", borrowerIdNo: "2022-0871" },
+    ];
+    const summary = summarizeViolations([student({ id: "a" })], [], owedByStudent([owing("a", 40000)]), others);
+    expect(summary).toMatchObject({ students: 1, owedTotal: 40000, otherLiabilities: 1, otherOwedTotal: 9500 });
+    expect(summary.byFilter.liabilities).toBe(1);
+    expect(otherLiabilityRows(others, "2022-0871")).toHaveLength(1);
+    expect(otherLiabilityRows(others, "iris")).toHaveLength(1);
+    expect(otherLiabilityRows(others, "nobody")).toHaveLength(0);
+  });
+
+  it("maps every active freeze to its instructor", () => {
+    const map = freezesByInstructor([frozen("u1", "Ian Instructor", "2026-11-27T10:00:00Z", "2026-11-24T03:00:00Z"), frozen("u2", "Nobody")]);
+    expect(map.get("u1")).toHaveLength(2);
+    expect(map.has("u2")).toBe(false);
   });
 });
