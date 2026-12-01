@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, CheckCircle2, Fingerprint, Loader2, X, XCircle } from "lucide-react";
-import { STUDENTS_KEY, useCancelEnrollmentSession, useGetEnrollmentSession, useStartEnrollment, useStudentFingerprints } from "../hooks/userHooks";
+import { AlertTriangle, CheckCircle2, Fingerprint, Loader2, Trash2, X, XCircle } from "lucide-react";
+import { STUDENTS_KEY, useCancelEnrollmentSession, useDeleteFingerprint, useGetEnrollmentSession, useStartEnrollment, useStudentFingerprints } from "../hooks/userHooks";
+import { showToast } from "./AppToast";
 import { useAllStations } from "../hooks/roomHooks";
 import { getErrorMessage } from "./form/FormKit";
 import type { EnrollmentSessionDto } from "../@types/types";
@@ -30,6 +31,21 @@ export default function EnrollFingerprintModal({ studentId, studentName, enrolle
   const [sessionId, setSessionId] = useState("");
   const [startError, setStartError] = useState("");
   const start = useStartEnrollment();
+  const removeFinger = useDeleteFingerprint();
+  const [confirmRemove, setConfirmRemove] = useState<number | null>(null);
+
+  // Two clicks: the first arms the row, the second deletes. A template cannot be recovered.
+  const handleRemoveFinger = (index: number) => {
+    if (confirmRemove !== index) return setConfirmRemove(index);
+    removeFinger.mutate(
+      { studentId, fingerIndex: index },
+      {
+        onSuccess: () => showToast.success("Fingerprint Removed", `${FINGERS[index]} · ${studentName}`),
+        onError: (err) => showToast.error("Not Removed", getErrorMessage(err, "Failed to remove the fingerprint.")),
+        onSettled: () => setConfirmRemove(null),
+      },
+    );
+  };
 
   // Enrollment only runs on the counter kiosk; prefer one that is online.
   const { data: stations = [], isPending: stationsLoading } = useQuery(useAllStations());
@@ -146,6 +162,33 @@ export default function EnrollFingerprintModal({ studentId, studentName, enrolle
                     </span>
                   )}
                 </label>
+              )}
+              {enrolled.length > 0 && (
+                <div className="w-full text-left text-sm">
+                  <span className="font-medium text-slate-700">Enrolled fingers</span>
+                  <ul className="mt-1 divide-y divide-slate-100 rounded-lg border border-slate-200">
+                    {[...enrolled].sort((a, b) => a.fingerIndex - b.fingerIndex).map((f) => (
+                      <li key={f.fingerIndex} className="flex items-center justify-between gap-2 px-3 py-1.5">
+                        <span className="text-slate-700">{FINGERS[f.fingerIndex] ?? `Finger ${f.fingerIndex}`}</span>
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveFinger(f.fingerIndex)}
+                          disabled={removeFinger.isPending}
+                          className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium disabled:opacity-50 ${
+                            confirmRemove === f.fingerIndex ? "bg-rose-600 text-white hover:bg-rose-700" : "text-slate-500 hover:bg-rose-50 hover:text-rose-600"
+                          }`}
+                        >
+                          {removeFinger.isPending && removeFinger.variables?.fingerIndex === f.fingerIndex ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : (
+                            <Trash2 className="h-3.5 w-3.5" />
+                          )}
+                          {confirmRemove === f.fingerIndex ? "Confirm remove" : "Remove"}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               )}
               {kiosks.length > 0 && (
                 <label className="flex w-full flex-col gap-1 text-left text-sm">
