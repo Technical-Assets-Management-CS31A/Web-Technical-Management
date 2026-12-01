@@ -1,10 +1,11 @@
-import { Ban, CreditCard, Info, Nfc, Plus, Search, SearchCheck, TriangleAlert, UserRoundX } from "lucide-react";
+import { Ban, CreditCard, Info, Nfc, Plus, RefreshCcw, Search, SearchCheck, TriangleAlert, UserRoundX } from "lucide-react";
 import SearchBar from "../../../components/SearchBar";
 import ErrorTable from "../../../components/ErrorTables";
 import PopUpModal from "../../../components/PopUpModal";
 import CardStatusPill from "../../../components/CardStatusPill";
 import AuthCardFormDialog from "../../../components/AuthCardFormDialog";
 import AddCardKioskDialog from "../../../components/AddCardKioskDialog";
+import ReplaceCardDialog from "../../../components/ReplaceCardDialog";
 import { FormattedDateTime } from "../../../components/FormattedDateTime";
 import { UserSkeletonLoader } from "../../../components/UserSkeletonLoader";
 import { fullName, initials } from "../../../lib/utils";
@@ -22,7 +23,9 @@ export default function AuthCardsView(vm: AuthCardsViewModel) {
     isError,
     error,
     refetch,
-    updateCard,
+    revokeCard,
+    cardToReplace,
+    setCardToReplace,
     setSearch,
     status,
     setStatus,
@@ -218,6 +221,15 @@ export default function AuthCardsView(vm: AuthCardsViewModel) {
                                 )}
                                 <button
                                   type="button"
+                                  onClick={() => setCardToReplace({ card, ownerName: fullName(instructor) })}
+                                  disabled={isUpdating(card)}
+                                  className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-blue-700 hover:bg-blue-50 disabled:opacity-50"
+                                >
+                                  <RefreshCcw className="h-3.5 w-3.5" />
+                                  {T.actions.replace}
+                                </button>
+                                <button
+                                  type="button"
                                   onClick={() => setCardToRevoke(card)}
                                   disabled={isUpdating(card)}
                                   className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50 disabled:opacity-50"
@@ -260,8 +272,12 @@ export default function AuthCardsView(vm: AuthCardsViewModel) {
           noun={T.revokeModal.noun}
           onHandleCancelAction={() => setCardToRevoke(null)}
           onHandleConfirmAction={() => setCardStatus(cardToRevoke, "REVOKED", () => setCardToRevoke(null))}
-          isLoading={updateCard.isPending}
+          isLoading={revokeCard.isPending}
         />
+      )}
+
+      {cardToReplace && (
+        <ReplaceCardDialog card={cardToReplace.card} ownerName={cardToReplace.ownerName} onClose={() => setCardToReplace(null)} />
       )}
     </div>
   );
