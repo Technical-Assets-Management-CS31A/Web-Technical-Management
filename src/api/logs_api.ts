@@ -1,5 +1,5 @@
 import { api } from "./axios";
-import { toPaged, unwrap } from "./paging";
+import { toPaged } from "./paging";
 import type { AuditLogEntryDto } from "../@types/types";
 
 // Team call: the PRD names audit_log but lists no route.
@@ -10,8 +10,5 @@ export const auditLogApi = async (): Promise<AuditLogEntryDto[]> => {
     return toPaged<AuditLogEntryDto>(response.data, params).items;
 };
 
-export const auditLogByIdApi = async (id: string): Promise<AuditLogEntryDto> => {
-    const response = await api.get(`/audit-log/${id}`);
-    return unwrap(response.data);
-};
+// There is no GET /audit-log/{id}: a single entry is read from this list (see useAuditLogById).
 
