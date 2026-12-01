@@ -3,12 +3,15 @@ import { api } from "./axios";
 import { fetchAllPages, toListQuery, toPaged, unwrap } from "./paging";
 import type {
   ApprovalDto,
+  BorrowerCheckDto,
+  BorrowerRequest,
   ChangeLoanRoomRequest,
   CheckoutSessionDto,
   FailSessionRequest,
   DashboardSummaryDto,
   LoanDto,
   LoanFilters,
+  ManualLoanRequest,
   MarkMissingRequest,
   ListParams,
   Paged,
@@ -59,9 +62,44 @@ export const staffReturnLoanApi = async ({ id, data }: { id: string; data: Staff
   return response.data;
 };
 
+// The backend names the reason "note" (ChangeRoomRequest); sending "reason" dropped it from the audit log.
 export const changeLoanRoomApi = async ({ id, data }: { id: string; data: ChangeLoanRoomRequest }) => {
-  const response = await api.put(`${loan_end_point}/${id}/room`, data);
+  const response = await api.put(`${loan_end_point}/${id}/room`, { destinationRoomId: data.destinationRoomId, note: data.reason });
   return response.data;
+};
+
+/** Event loans only, while ACTIVE and before the item reached its venue: cancels the loan (status CANCELLED). */
+export const voidLoanApi = async ({ id, reason }: { id: string; reason: string }): Promise<LoanDto> => {
+  const response = await api.post(`${loan_end_point}/${id}/void`, { reason });
+  return toLoanDetail(response.data);
+};
+
+/** E13: staff record loans while the counter kiosk or room station is down. One loan per asset. */
+export const createManualLoanApi = async (data: ManualLoanRequest): Promise<LoanDto[]> => {
+  const response = await api.post(`${loan_end_point}/manual`, data);
+  return unwrap<{ items?: LoanDto[] }>(response.data).items ?? [];
+};
+
+/**
+ * The checkout photo. photoUrl (/api/loans/{id}/photo) needs the session's token, which an <img src>
+ * cannot send, so it is fetched as a blob and shown through an object URL.
+ */
+export const loanPhotoApi = async (id: string): Promise<Blob> => {
+  const response = await api.get(`${loan_end_point}/${id}/photo`, { responseType: "blob" });
+  return response.data;
+};
+
+// ── Event loan borrowers ─────────────────────────────────────────────────────
+
+/** Looks up a borrower before saving: roster match and open problems (holds, liabilities). Nothing is saved. */
+export const checkBorrowerApi = async ({ name, idNo }: { name: string; idNo: string }): Promise<BorrowerCheckDto> => {
+  const response = await api.get("/borrowers/check", { params: { name, idNo } });
+  return unwrap(response.data);
+};
+
+export const setLoanBorrowerApi = async ({ id, data }: { id: string; data: BorrowerRequest }): Promise<{ loan: LoanDto }> => {
+  const response = await api.put(`${loan_end_point}/${id}/borrower`, data);
+  return unwrap(response.data);
 };
 
 // ── Live board ───────────────────────────────────────────────────────────────
