@@ -26,6 +26,14 @@ const AdminNotificationListener = () => {
     showToast.warning("Loan Overdue", [e.assetCode, e.studentName, e.sectionCode].filter(Boolean).join(" · "), { autoClose: 10000 });
   });
 
+  useRealtimeEvent("borrower.flagged", (e) => {
+    showToast.warning(
+      "Flagged Borrower",
+      `${e.name} (${e.idNo}) has open problems${e.loanNos.length ? ` · ${e.loanNos.join(", ")}` : ""}.`,
+      { autoClose: 10000 },
+    );
+  });
+
   useRealtimeEvent("station.healthChanged", (e) => {
     if (e.health === "OFFLINE") showToast.error("Station Offline", e.stationCode);
   });
