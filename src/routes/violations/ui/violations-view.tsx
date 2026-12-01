@@ -1,7 +1,7 @@
 import { Fragment, useState, type KeyboardEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { AlertTriangle, ChevronDown, CircleCheck, Info, Lock, Receipt, RotateCcw, Search, ShieldX, Snowflake, Timer, type LucideIcon } from "lucide-react";
+import { AlertTriangle, ChevronDown, CircleCheck, Info, Lock, LockOpen, Receipt, RotateCcw, Search, ShieldX, Snowflake, Timer, type LucideIcon } from "lucide-react";
 import type { OtherLiabilityDto, StudentDto } from "../../../@types/types";
 import { useStudentStanding } from "../../../hooks/userHooks";
 import SearchBar from "../../../components/SearchBar";
@@ -423,6 +423,30 @@ function CountCell({ value, tone }: { value: number; tone: string }) {
   return value > 0 ? <span className={`font-semibold tabular-nums ${tone}`}>{value}</span> : <span className="text-slate-300">0</span>;
 }
 
+/** Icon and tint per resolve action: clear a warning or mark, lift a hold, settle a liability. */
+const ACTION_ICONS: Record<PenaltyTarget["kind"], { icon: LucideIcon; tone: string }> = {
+  warning: { icon: CircleCheck, tone: "text-emerald-600" },
+  mark: { icon: CircleCheck, tone: "text-emerald-600" },
+  hold: { icon: LockOpen, tone: "text-blue-600" },
+  liability: { icon: Receipt, tone: "text-emerald-600" },
+  freeze: { icon: Snowflake, tone: "text-sky-600" },
+};
+
+/** The small bordered button used for every resolve action on this page. */
+function ActionButton({ icon: { icon: Icon, tone }, label, onClick }: { icon: { icon: LucideIcon; tone: string }; label: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      title={label}
+      className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-1 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50"
+    >
+      <Icon className={`h-3.5 w-3.5 ${tone}`} />
+      {label}
+    </button>
+  );
+}
+
 /** An event-loan liability: owed by a coordinator's account or an outside borrower, not a student. */
 function LiabilityRow({ row, canResolve, onSettle }: { row: OtherLiabilityDto; canResolve: boolean; onSettle: () => void }) {
   return (
@@ -438,13 +462,7 @@ function LiabilityRow({ row, canResolve, onSettle }: { row: OtherLiabilityDto; c
       <td className="px-5 py-3 font-semibold tabular-nums text-emerald-700">{php.format(row.amount)}</td>
       {canResolve && (
         <td className="px-5 py-3 text-right">
-          <button
-            type="button"
-            onClick={onSettle}
-            className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-blue-700 hover:bg-blue-50"
-          >
-            {T.actions.settle}
-          </button>
+          <ActionButton icon={ACTION_ICONS.liability} label={T.actions.settle} onClick={onSettle} />
         </td>
       )}
     </tr>
@@ -649,13 +667,11 @@ function StudentPenalties({
                         </p>
                       </div>
                       {canResolve && item.active && item.action && (
-                        <button
-                          type="button"
+                        <ActionButton
+                          icon={ACTION_ICONS[item.action.target.kind]}
+                          label={item.action.label}
                           onClick={() => onResolve(item.action!.target)}
-                          className="shrink-0 rounded-md px-2.5 py-1 text-xs font-medium text-blue-700 hover:bg-blue-50"
-                        >
-                          {item.action.label}
-                        </button>
+                        />
                       )}
                     </li>
                   ))}
