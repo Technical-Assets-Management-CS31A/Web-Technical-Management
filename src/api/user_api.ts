@@ -18,6 +18,7 @@ import type {
   StudentForm,
   StudentListParams,
   StudentStandingDto,
+  ViolationsDto,
   UpdateUserRequest,
   UserDto,
   UserListParams,
@@ -182,6 +183,12 @@ export const createSectionApi = async (data: SectionForm): Promise<SectionDto> =
 };
 
 // ── Standing and penalty resolution ──────────────────────────────────────────
+
+// Frozen instructors only come from here; GET /users carries no freeze fields.
+export const getViolationsApi = async (): Promise<ViolationsDto> => {
+  const response = await api.get("/violations");
+  return unwrap(response.data);
+};
 
 export const getStudentStandingApi = async (id: string): Promise<StudentStandingDto> => {
   const response = await api.get(`/students/${id}/standing`);
