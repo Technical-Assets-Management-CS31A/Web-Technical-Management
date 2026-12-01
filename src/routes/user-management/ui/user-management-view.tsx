@@ -46,6 +46,7 @@ export default function UserManagementView(vm: UserManagementViewModel) {
     cancelDeleteUser,
     handleRestoreUser,
     handleViewUserCredentials,
+    freezesById,
     stats,
     tabs,
   } = vm;
@@ -188,11 +189,12 @@ export default function UserManagementView(vm: UserManagementViewModel) {
                           key={user.id}
                           onClick={() => handleViewUserCredentials(user.id)}
                           className={`group cursor-pointer transition-colors ${
-                            user.deletedAt ? "bg-slate-50/60 hover:bg-slate-50" : user.isFrozen ? "bg-sky-50/40 hover:bg-sky-50/70" : "hover:bg-slate-50"
+                            user.deletedAt ? "bg-slate-50/60 hover:bg-slate-50" : freezesById.has(user.id) ? "bg-sky-50/40 hover:bg-sky-50/70" : "hover:bg-slate-50"
                           }`}
                         >
                           <UserTable
                             user={user}
+                            freezeCount={freezesById.get(user.id)?.length ?? 0}
                             onEdit={(userId) => {
                               setSelectedUserId(userId);
                               setIsEditUserOpen(true);
