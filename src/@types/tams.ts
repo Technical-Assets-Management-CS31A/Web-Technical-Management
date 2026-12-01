@@ -456,15 +456,31 @@ export interface LedgerEntryDto {           // append-only transaction_ledger ro
   occurredAt: string;
 }
 
-export interface AuditLogEntryDto {         // admin actions
-  id: string;
-  actor: Ref & { role: UserRole };
+export interface AuditLogEntryDto {         // GET /audit-log items, exactly as the backend sends them
+  id: number;                               // sequential bigint
+  actorUserId: string | null;               // staff who acted; null for kiosk and system rows
+  actorStationId: string | null;            // kiosk or room station that acted
   action: string;
   entityType: string;
   entityId: string;
   before: Record<string, unknown> | null;
   after: Record<string, unknown> | null;
+  ipAddress: string | null;
   createdAt: string;
+}
+
+/** Who wrote an audit row, resolved from actorUserId / actorStationId for display. */
+export interface AuditActor {
+  id: string | null;
+  fullName: string;
+  role: UserRole | null;
+  kind: "user" | "station" | "system";
+}
+
+/** An audit row as the screens use it: the id as a string for URLs, and the actor resolved to a name. */
+export interface AuditLogEntry extends Omit<AuditLogEntryDto, "id"> {
+  id: string;
+  actor: AuditActor;
 }
 
 export interface RoomScanDto {
@@ -477,10 +493,38 @@ export interface RoomScanDto {
 
 // ── Dashboard ────────────────────────────────────────────────────────────────
 
+// GET /rooms/{id}/occupancy. Items are flat (assetCode, assetName), not a nested asset object.
+export interface RoomOccupancyVerifiedItem {
+  loanId: string;
+  loanNo: string;
+  assetId: string;
+  assetCode: string;
+  assetName: string;
+  loanStatus: LoanStatus;
+  verifiedAt: string | null;
+  dueAt: string;
+}
+
+export interface RoomOccupancyIncomingItem {
+  loanId: string;
+  loanNo: string;
+  assetId: string;
+  assetCode: string;
+  assetName: string;
+  transitDeadlineAt: string | null;
+  secondsLeft: number | null;
+}
+
 export interface RoomOccupancyDto {
   roomId: string;
+  code: string;
+  name: string;
   verifiedCount: number;
-  incoming: { loanId: string; asset: AssetRef; transitDeadlineAt: string }[];
+  incomingCount: number;
+  openAnomalyCount: number;
+  verified: RoomOccupancyVerifiedItem[];
+  incoming: RoomOccupancyIncomingItem[];
+  anomalies: unknown[];
 }
 
 export interface StationHealthDto {
