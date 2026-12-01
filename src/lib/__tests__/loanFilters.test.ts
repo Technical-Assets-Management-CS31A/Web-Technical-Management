@@ -34,7 +34,7 @@ const loans = [
 
 describe("loan filters", () => {
   it("counts every status plus the total", () => {
-    expect(countByStatus(loans)).toEqual({ all: 4, ACTIVE: 1, OVERDUE: 1, RETURNED: 1, MISSING: 1 });
+    expect(countByStatus(loans)).toEqual({ all: 4, ACTIVE: 1, OVERDUE: 1, RETURNED: 1, MISSING: 1, CANCELLED: 0 });
   });
 
   it("filters by status and room", () => {
