@@ -13,8 +13,8 @@ export type AssetStatus =
   | "IN_STORAGE" | "AT_COUNTER" | "IN_TRANSIT" | "IN_ROOM_VERIFIED"
   | "LOCATION_ANOMALY" | "OVERDUE" | "MISSING" | "MAINTENANCE" | "RETIRED";
 export type AssetCondition = "GOOD" | "FAIR" | "DAMAGED";
-export type LoanType = "STANDARD" | "EVENT";
-export type LoanStatus = "ACTIVE" | "OVERDUE" | "RETURNED" | "MISSING";
+export type LoanType = "STANDARD" | "EVENT" | "MANUAL";   // MANUAL: recorded from the web while a station is down (E13)
+export type LoanStatus = "ACTIVE" | "OVERDUE" | "RETURNED" | "MISSING" | "CANCELLED";   // CANCELLED: a voided event loan
 export type CustodyState = "AWAITING_ARRIVAL" | "VERIFIED" | "ANOMALY" | "NOT_REQUIRED";
 export type ClassLengthMinutes = 90 | 120 | 150 | 180;
 export type SessionType = "CHECKOUT" | "RETURN" | "EVENT_BATCH" | "EVENT_RETURN" | "ENROLLMENT";
@@ -36,6 +36,7 @@ export type LedgerEvent =
   | "CHECKOUT" | "ROOM_VERIFIED" | "LATE_ARRIVAL_WARNING" | "RETURN"
   | "OVERDUE" | "MARKED_MISSING" | "SETTLED";
 export type AuditResult = "MATCHED" | "MISSING" | "MISPLACED" | "UNKNOWN";
+export type AuditStatus = "IN_PROGRESS" | "COMPLETED" | "SIGNED_OFF";
 
 // Stable kiosk failure codes; map to text in the UI.
 export type SessionFailureCode = "STUDENT_BLOCKED" | "PHOTO_FAILED" | "INSTRUCTOR_FROZEN" | (string & {});
@@ -241,6 +242,12 @@ export interface StationDto {
   lastHeartbeatAt: string | null;
   firmwareVersion: string | null;
   ipAddress: string | null;
+  name?: string;
+  status?: RecordStatus;
+  /** Room stations authenticate with a key; counter kiosks hold none. */
+  hasKey?: boolean;
+  /** The plain key, sent only once: on create and on POST /stations/{id}/rotate-key. */
+  key?: string | null;
   deletedAt: string | null;
 }
 
@@ -270,9 +277,24 @@ export interface AssetDto {                 // replaces TItemList
   replacementCost: number;                  // PHP
   acquiredAt: string | null;
   notes: string | null;
+  /** Set when a photo was uploaded (GET /assets/{id}/image serves it). */
+  imageFileId?: string | null;
+  /** Only on the PUT response that marks the asset DAMAGED: who had it last, for a damage liability. */
+  lastBorrower?: LastBorrowerDto | null;
   createdAt: string;
   updatedAt: string;
   deletedAt: string | null;
+}
+
+export interface LastBorrowerDto {
+  loan: { id: string; loanNo: string; type: LoanType; status: LoanStatus; checkedOutAt: string; returnedAt: string | null };
+  borrower:
+    | { kind: "STUDENT"; studentId: string; name: string; idNo: string }
+    | { kind: "EVENT_BORROWER"; name: string; idNo: string | null }
+    | { kind: "COORDINATOR"; userId: string; name: string; idNo: string };
+  hasLiability: boolean;
+  hasDamageLiability: boolean;
+  hasMissingLiability: boolean;
 }
 
 // ── Loans ────────────────────────────────────────────────────────────────────
@@ -312,6 +334,20 @@ export interface LoanDto {                  // PRD 7.6, replaces all lent-item t
   event?: { id: string; title: string } | null;
   coordinator?: Ref | null;
   approvals?: ApprovalDto[];
+  /** Event loans: who actually holds the items (PUT /loans/{id}/borrower). */
+  borrower?: LoanBorrowerDto | null;
+  /** Manual loans: the staff member who recorded it, and why the kiosk was bypassed. */
+  createdBy?: Ref | null;
+  manualReason?: string | null;
+  manualRef?: string | null;
+  overdueAt?: string | null;
+  missingAt?: string | null;
+}
+
+export interface LoanBorrowerDto {
+  name: string;
+  idNo: string;
+  studentId: string | null;
 }
 
 // ── Kiosk sessions ───────────────────────────────────────────────────────────
@@ -393,15 +429,25 @@ export interface ReportDetailDto {
 
 // ── Events, anomalies, audits ────────────────────────────────────────────────
 
-export interface EventDto {
+export interface EventDto {                 // GET /events items (EventEndpoints.Dto)
   id: string;
   title: string;
-  venueText: string | null;
+  venueText: string;
   venueRoomId: string | null;
   startsAt: string;
   endsAt: string;
-  coordinatorUserId: string;
+  /** fullName is null on create/update/close responses; the list and detail fill it. */
+  coordinator: { id: string; fullName: string | null };
   status: EventStatus;
+  createdByUserId: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface EventDetailDto {           // GET /events/{id}
+  event: EventDto;
+  loanCounts: { total: number; open: number; returned: number; cancelled: number };
+  loans: LoanDto[];
 }
 
 export interface AnomalyDto {
@@ -422,21 +468,72 @@ export interface AnomalyDto {
   resolvedAt?: string | null;
 }
 
-export interface AuditItemDto {
+export interface AuditItemDto {             // one line of GET /audits/{id}
   id: string;
-  auditId: string;
-  asset: AssetRef | null;
   result: AuditResult;
+  assetId: string | null;
+  assetCode: string | null;
+  name: string | null;
+  scannedValue: string;
+  scannedAt: string;
+  syncedAt: string;
 }
 
-export interface AuditDto {
+export interface AuditDto {                 // F7 physical inventory audit (InventoryAuditEndpoints.Dto)
   id: string;
   roomId: string;
-  matchedCount: number;
-  missingCount: number;
-  misplacedCount: number;
-  unknownCount: number;
-  createdAt: string;
+  source: string;                           // MOBILE, WEB, EXTERNAL_IMPORT
+  status: AuditStatus;
+  startedByUserId: string;
+  startedAt: string;
+  completedAt: string | null;
+  signedOffByUserId: string | null;
+  signedOffAt: string | null;
+  expectedCount: number | null;
+  matchedCount: number | null;
+  missingCount: number | null;
+  misplacedCount: number | null;
+  unknownCount: number | null;
+  importFileId: string | null;
+}
+
+export interface AuditDetailDto {
+  audit: AuditDto;
+  items: AuditItemDto[];
+}
+
+export interface RosterItemDto {            // GET /rooms/{id}/roster items
+  id: string;
+  assetCode: string;
+  name: string;
+  category: string;
+  type: AssetType;
+  status: AssetStatus;
+  serialNo: string | null;
+  qrPayload: string;
+}
+
+export interface RoomRosterDto {
+  room: RoomRef;
+  items: RosterItemDto[];
+  downloadedAt?: string;
+  moved?: number;
+}
+
+export interface AuditScanResultDto {
+  clientScanId: string;
+  result: AuditResult;
+  assetId: string | null;
+  duplicate: boolean;
+  assetCode?: string | null;
+  name?: string | null;
+}
+
+export interface AuditScanBatchDto {
+  auditId: string;
+  accepted: number;
+  duplicates: number;
+  results: AuditScanResultDto[];
 }
 
 // ── Logs ─────────────────────────────────────────────────────────────────────
@@ -552,18 +649,44 @@ export interface SystemSettingDto {         // business rules from PRD 4.1
   value: string;
 }
 
-export interface NotificationDto {          // replaces the five notification types
+export interface NotificationDto {          // GET /notifications items (the signed-in user's own)
   id: string;
-  recipientUserId: string;                  // always staff or instructor
-  type: string;                             // "LATE_ARRIVAL_WARNING", "LOAN_OVERDUE", ...
+  type: string;                             // "LATE_ARRIVAL_WARNING", "LOAN_OVERDUE", "BORROWER_FLAGGED", ...
   title: string;
   body: string;
-  payload: Record<string, unknown>;
+  payload: Record<string, unknown> | null;
   loanId: string | null;
   studentId: string | null;
   createdAt: string;
-  deliveredAt: string | null;
   readAt: string | null;
+}
+
+export interface NotificationPageDto {
+  items: NotificationDto[];
+  page: number;
+  pageSize: number;
+  total: number;
+  unreadCount: number;
+}
+
+// ── Borrower checks (event loans) and data retention ────────────────────────
+
+export interface BorrowerFlagDto { code: string; detail: string }
+
+export interface BorrowerCheckDto {         // GET /borrowers/check and the check on a 409
+  /** STUDENT: name and number match a roster student; POSSIBLE_MATCH: the number belongs to someone else; NONE: an outsider. */
+  match: "NONE" | "STUDENT" | "POSSIBLE_MATCH" | (string & {});
+  candidate: { kind: "STUDENT" | "USER" | (string & {}); id: string; idNo: string; fullName: string } | null;
+  flags: BorrowerFlagDto[];
+}
+
+export interface PurgeResultDto {           // POST /data-retention/purge-*
+  purgeId: string;
+  kind: string;
+  purgedAt: string;
+  purgedByUserId: string | null;
+  counts: Record<string, number>;
+  summaryUrl: string;
 }
 
 // SignalR events for staff dashboards (PRD 6.4).
@@ -617,6 +740,14 @@ export interface StationHealthChangedEvent {
   health: StationHealth;
 }
 
+/** Sent to staff when a flagged person is entered as an event borrower (BorrowerEndpoints). */
+export interface BorrowerFlaggedEvent {
+  name: string;
+  idNo: string;
+  loanNos: string[];
+  flags: BorrowerFlagDto[];
+}
+
 // Not in PRD 6.4 yet: the backend has to broadcast this after POST /stations/{code}/scans.
 export interface ScanRecordedEvent {
   scanId: string;
@@ -642,4 +773,5 @@ export interface RealtimeEventMap {
   "warning.issued": WarningIssuedEvent;
   "station.healthChanged": StationHealthChangedEvent;
   "scan.recorded": ScanRecordedEvent;
+  "borrower.flagged": BorrowerFlaggedEvent;
 }
