@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { useAuditLog } from "../../../hooks/logsHooks";
 import { useNavigate } from "@tanstack/react-router";
 import { ArrowLeftRight, CalendarClock, ListChecks, Users } from "lucide-react";
-import type { AuditLogEntryDto } from "../../../@types/types";
+import type { AuditLogEntry } from "../../../@types/types";
 import { useActivityLogsState } from "../../../states/activity-logs-state";
 import { ACTIVITY_LOGS_CONTENT as T } from "../../../constants/activityLogsContent";
 
@@ -55,7 +55,7 @@ export const useActivityLogsViewModel = () => {
   const navigate = useNavigate();
 
   // Newest first
-  const allLogs: AuditLogEntryDto[] = useMemo(
+  const allLogs: AuditLogEntry[] = useMemo(
       () =>
           [...(logs ?? [])].sort(
               (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
