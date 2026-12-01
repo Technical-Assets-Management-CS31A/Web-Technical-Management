@@ -4,9 +4,8 @@ export const NOT_FOUND_CONTENT = {
   system: "Technical Assets Management System",
   eyebrow: "Error 404",
   title: "We couldn't find that page.",
-  description: "The link may be broken, or the page may have been moved or removed.",
+  description: "The link may be broken, or the page may have been moved or removed. Go back to continue.",
   pathLabel: "Requested",
-  primaryButton: "Go to dashboard",
-  secondaryButton: "Go back",
+  backButton: "Go back to continue",
   footer: "ACLC College of Mandaue. All rights reserved.",
 } as const;
