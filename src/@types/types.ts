@@ -6,7 +6,9 @@ import type {
   AssetCondition,
   AssetStatus,
   AssetType,
+  AuditStatus,
   CardStatus,
+  EventStatus,
   RecordStatus,
   SessionFailureCode,
   StationType,
@@ -239,6 +241,8 @@ export type LoanFilters = {
   status?: string;
   roomId?: string;
   approvedBy?: "me";
+  assetId?: string;
+  eventId?: string;
 };
 
 // ── Anomalies (GET /anomalies, FR-4.5) ───────────────────────────────────────
@@ -253,4 +257,66 @@ export type AnomalyFilters = {
 /** POST /anomalies/{id}/resolve. The server stores the note with the resolver's name (US-09). */
 export type ResolveAnomalyRequest = {
   resolutionNote: string;
+};
+
+// ── Events (F5) ──────────────────────────────────────────────────────────────
+
+export type EventListParams = ListParams & {
+  status?: EventStatus;
+  /** ISO time: events that end at or after it */
+  from?: string;
+  /** ISO time: events that start at or before it */
+  to?: string;
+};
+
+/** POST and PUT /events. Times are datetime-local strings in the form; the API module sends ISO. */
+export type EventForm = {
+  title: string;
+  venueText: string;
+  venueRoomId: string;
+  startsAt: string;
+  endsAt: string;
+  coordinatorUserId: string;
+  /** PUT only: SCHEDULED, ACTIVE or CANCELLED (closing is its own action) */
+  status?: Exclude<EventStatus, "CLOSED">;
+};
+
+/** PUT /loans/{id}/borrower and /events/{id}/borrower: who actually holds event items. */
+export type BorrowerRequest = {
+  name: string;
+  idNo: string;
+  /** Staff confirm the person is the student or account the ID number belongs to */
+  confirmPossibleMatch?: boolean;
+  /** Hands items to a flagged borrower anyway; saved in the audit log */
+  overrideReason?: string;
+};
+
+// ── Manual loans (E13) and damage ────────────────────────────────────────────
+
+/** POST /loans/manual: staff record a loan while the counter kiosk or the room station is down. */
+export type ManualLoanRequest = {
+  studentId: string;
+  assetIds: string[];
+  destinationRoomId: string;
+  classLengthMinutes: number;
+  /** True when the destination room's station cannot verify the item: no custody check */
+  roomStationDown: boolean;
+  reason: string;
+  paperRef?: string | null;
+  /** Base64 JPEG (no data: prefix), up to 2 MB */
+  photo?: string | null;
+};
+
+/** POST /assets/{id}/damage-liability */
+export type DamageLiabilityRequest = {
+  loanId: string;
+  amount: number;
+  notes?: string | null;
+};
+
+// ── Inventory audits (F7) ────────────────────────────────────────────────────
+
+export type AuditListParams = ListParams & {
+  roomId?: string;
+  status?: AuditStatus;
 };
