@@ -1,10 +1,11 @@
 import { useCanGoBack, useNavigate, useRouter } from "@tanstack/react-router";
-import { AlarmClock, ArrowLeft, CalendarClock, DoorOpen, GraduationCap, Hash, Info, Presentation, SearchX, Timer, TriangleAlert, UserRound } from "lucide-react";
+import { AlarmClock, ArrowLeft, CalendarClock, ClipboardPen, DoorOpen, FileText, GraduationCap, Hash, IdCard, Info, Presentation, SearchX, Timer, TriangleAlert, UserRound } from "lucide-react";
 import type { LoanDto } from "../../../@types/types";
 import { DetailSection, ImageLightbox, InfoRow, NeutralBadge, ZoomableImage } from "../../../components/ArchiveDetailShell";
 import { FormattedDateTime } from "../../../components/FormattedDateTime";
 import { SlugStatus } from "../../../components/SlugStatus";
 import ReasonDialog from "../../../components/ReasonDialog";
+import BorrowerDialog from "../../../components/BorrowerDialog";
 import LiabilitySettleDialog from "../../../components/LiabilitySettleDialog";
 import { showToast } from "../../../components/AppToast";
 import { Field, SelectInput, TextInput, getErrorMessage } from "../../../components/form/FormKit";
@@ -67,6 +68,12 @@ function LoanDetailContent({ loan: l }: { loan: LoanDto }) {
     missingAmountError,
     openMarkMissing,
     isEvent,
+    isManual,
+    canVoid,
+    canSetBorrower,
+    voidLoan,
+    setBorrower,
+    photoSrc,
     due,
     timeline,
     classLength,
@@ -97,6 +104,25 @@ function LoanDetailContent({ loan: l }: { loan: LoanDto }) {
 
           {isStaff && isOut && (
             <div className="flex shrink-0 flex-wrap gap-2">
+              {canSetBorrower && (
+                <button
+                  type="button"
+                  onClick={() => setAction("borrower")}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                >
+                  <IdCard className="h-4 w-4" />
+                  {T.actions.setBorrower}
+                </button>
+              )}
+              {canVoid && (
+                <button
+                  type="button"
+                  onClick={() => setAction("void")}
+                  className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                >
+                  {T.actions.voidLoan}
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => { setNewRoomId(l.destinationRoom?.id ?? ""); setAction("room"); }}
@@ -119,7 +145,7 @@ function LoanDetailContent({ loan: l }: { loan: LoanDto }) {
         <section className="grid gap-4 lg:grid-cols-5">
           <div className="space-y-2 lg:col-span-3">
             <ZoomableImage
-              src={isEvent ? null : l.photoUrl}
+              src={isEvent ? null : photoSrc}
               alt={T.photo.alt(l.loanNo)}
               label={T.photo.label}
               emptyLabel={T.photo.empty}
@@ -182,6 +208,8 @@ function LoanDetailContent({ loan: l }: { loan: LoanDto }) {
               <>
                 <InfoRow icon={CalendarClock} label={T.fields.event} value={l.event?.title} />
                 <InfoRow icon={UserRound} label={T.fields.coordinator} value={l.coordinator?.fullName} />
+                <InfoRow icon={IdCard} label={T.fields.borrower} value={l.borrower?.name ?? T.fields.noBorrower} />
+                {l.borrower && <InfoRow icon={Hash} label={T.fields.borrowerId} value={l.borrower.idNo} mono copyable />}
               </>
             ) : (
               <>
@@ -245,6 +273,14 @@ function LoanDetailContent({ loan: l }: { loan: LoanDto }) {
           )}
         </section>
 
+        {isManual && (
+          <DetailSection title={T.sections.manual}>
+            <InfoRow icon={UserRound} label={T.fields.recordedBy} value={l.createdBy?.fullName} />
+            <InfoRow icon={ClipboardPen} label={T.fields.manualReason} value={l.manualReason} />
+            <InfoRow icon={FileText} label={T.fields.paperRef} value={l.manualRef} mono />
+          </DetailSection>
+        )}
+
         {l.notes && (
           <section>
             <h3 className="mb-2 text-xs font-medium uppercase tracking-wider text-slate-400">{T.sections.notes}</h3>
@@ -303,6 +339,43 @@ function LoanDetailContent({ loan: l }: { loan: LoanDto }) {
             />
           </Field>
         </ReasonDialog>
+      )}
+
+      {action === "void" && (
+        <ReasonDialog
+          title={T.voidDialog.title}
+          subtitle={`${l.asset.assetCode} · ${l.loanNo}`}
+          confirmLabel={T.voidDialog.confirm}
+          tone="danger"
+          fieldLabel={T.voidDialog.reasonLabel}
+          placeholder={T.voidDialog.placeholder}
+          isSubmitting={voidLoan.isPending}
+          onClose={() => setAction(null)}
+          onConfirm={(reason) =>
+            voidLoan.mutate(
+              { id: l.id, reason },
+              {
+                onSuccess: () => {
+                  setAction(null);
+                  showToast.success(T.voidDialog.successTitle, `${l.asset.assetCode} · ${l.loanNo}`);
+                },
+                onError: (err) => showToast.error(T.errorTitle, getErrorMessage(err, T.voidDialog.error)),
+              },
+            )
+          }
+        >
+          <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">{T.voidDialog.warning}</p>
+        </ReasonDialog>
+      )}
+
+      {action === "borrower" && (
+        <BorrowerDialog
+          title={T.borrowerDialog.title}
+          subtitle={`${l.asset.assetCode} · ${l.loanNo}`}
+          initial={l.borrower}
+          onSubmit={(data) => setBorrower.mutateAsync({ id: l.id, data })}
+          onClose={() => setAction(null)}
+        />
       )}
 
       {action === "settle" && l.student && <SettleDialogLoader loan={l} studentId={l.student.id} onClose={() => setAction(null)} />}
