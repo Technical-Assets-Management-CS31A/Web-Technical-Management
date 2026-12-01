@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronRight, Layers, Loader2, Plus, RotateCcw } from "lucide-react";
+import { ChevronRight, Layers, Loader2, Pencil, Plus, RotateCcw } from "lucide-react";
+import type { SectionDto } from "../@types/types";
 import { useAllSections, useAllUsers } from "../hooks/userHooks";
 import { useAllUsersManagementState } from "../states/user-management-state";
 import { UserData, canManageRoster } from "../utils/usersData/userData";
@@ -21,6 +22,7 @@ export default function SectionsPanel() {
   const [search, setSearch] = useState("");
   const [schoolYear, setSchoolYear] = useState("");
   const [isAddOpen, setIsAddOpen] = useState(false);
+  const [editing, setEditing] = useState<SectionDto | null>(null);
 
   const schoolYears = useMemo(() => [...new Set(sections.map((s) => s.schoolYear))].sort().reverse(), [sections]);
   const adviser = (id?: string | null) => {
@@ -127,7 +129,19 @@ export default function SectionsPanel() {
                     <td className="px-5 py-3 tabular-nums text-slate-600">{section.schoolYear}</td>
                     <td className="px-5 py-3 text-slate-600">{adviser(section.adviserUserId)}</td>
                     <td className="px-5 py-3 text-right text-slate-300 group-hover:text-slate-500">
-                      <ChevronRight className="ml-auto h-4 w-4" />
+                      <span className="flex items-center justify-end gap-1">
+                        {canManage && (
+                          <button
+                            type="button"
+                            onClick={(e) => { e.stopPropagation(); setEditing(section); }}
+                            aria-label={`Edit ${section.code}`}
+                            className="rounded-md p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                          >
+                            <Pencil className="h-4 w-4" />
+                          </button>
+                        )}
+                        <ChevronRight className="h-4 w-4" />
+                      </span>
                     </td>
                   </tr>
                 ))}
@@ -140,6 +154,7 @@ export default function SectionsPanel() {
       <p className="border-t border-slate-200 px-5 py-3 text-xs text-slate-500">Click a section to see its students.</p>
 
       {isAddOpen && <SectionFormDialog onClose={() => setIsAddOpen(false)} />}
+      {editing && <SectionFormDialog section={editing} onClose={() => setEditing(null)} />}
     </section>
   );
 }
