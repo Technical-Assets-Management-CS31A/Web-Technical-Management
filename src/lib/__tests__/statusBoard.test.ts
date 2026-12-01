@@ -170,7 +170,19 @@ describe("applyBoardEvent", () => {
       base(),
       ev({
         name: "room.occupancyChanged",
-        payload: { roomId: "r3", verifiedCount: 0, incoming: [{ loanId: "l1", asset: loan().asset, transitDeadlineAt: at(20) }] },
+        payload: {
+          roomId: "r3",
+          code: "CL12",
+          name: "Lab 12",
+          verifiedCount: 0,
+          incomingCount: 1,
+          openAnomalyCount: 0,
+          verified: [],
+          incoming: [
+            { loanId: "l1", loanNo: "L-1", assetId: "a1", assetCode: "PRJ-1", assetName: "Projector", transitDeadlineAt: at(20), secondsLeft: 1200 },
+          ],
+          anomalies: [],
+        },
       }),
       new Map([["r3", "CL12"]]),
     );
