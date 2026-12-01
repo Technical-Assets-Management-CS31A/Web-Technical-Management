@@ -16,6 +16,10 @@ import {
   setAssetStatusApi,
   updateAssetApi,
   updateCategoryApi,
+  assetImageApi,
+  assignDamageLiabilityApi,
+  deleteAssetImageApi,
+  uploadAssetImageApi,
 } from "../api/asset_api";
 
 export const ASSETS_KEY = ["assets"] as const;
@@ -113,6 +117,44 @@ export const useDeleteAsset = () => {
 export const useRestoreAsset = () => {
   const onSuccess = useInvalidateAssets();
   return useMutation({ mutationFn: restoreAssetApi, mutationKey: ["restore-asset"], onSuccess });
+};
+
+// ── Asset photo ──────────────────────────────────────────────────────────────
+
+export const useAssetImage = (assetId: string, imageFileId: string | null | undefined) =>
+  queryOptions({
+    queryFn: () => assetImageApi(assetId),
+    // Own key root, so asset-list refreshes do not re-download the image. The file id is in the key:
+    // a new upload is fetched fresh and the old blob is dropped.
+    queryKey: ["asset-image", assetId, imageFileId],
+    enabled: !!assetId && !!imageFileId,
+    staleTime: Infinity,
+    retry: false,
+  });
+
+export const useUploadAssetImage = () => {
+  const onSuccess = useInvalidateAssets();
+  return useMutation({ mutationFn: uploadAssetImageApi, mutationKey: ["asset-image"], onSuccess });
+};
+
+export const useDeleteAssetImage = () => {
+  const onSuccess = useInvalidateAssets();
+  return useMutation({ mutationFn: deleteAssetImageApi, mutationKey: ["asset-image"], onSuccess });
+};
+
+// A liability shows on the borrower's standing and the violations queue.
+export const useAssignDamageLiability = () => {
+  const queryClient = useQueryClient();
+  const invalidate = useInvalidateAssets();
+  return useMutation({
+    mutationFn: assignDamageLiabilityApi,
+    mutationKey: ["damage-liability"],
+    onSuccess: () => {
+      invalidate();
+      queryClient.invalidateQueries({ queryKey: ["standing"] });
+      queryClient.invalidateQueries({ queryKey: ["violations"] });
+    },
+  });
 };
 
 export const useImportAssets = () => {
