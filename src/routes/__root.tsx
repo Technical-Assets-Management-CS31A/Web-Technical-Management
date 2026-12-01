@@ -23,6 +23,9 @@ import KioskDisplay from "./kiosk-display/ui/kiosk-display-screen";
 import Anomalies from "./anomalies/ui/anomalies-screen";
 import { isAnomalyTypeFilter, isAnomalyView, type AnomalyView } from "../lib/anomalies";
 import Violations from "./violations/ui/violations-screen";
+import Events from "./events/ui/events-screen";
+import Audits from "./audits/ui/audits-screen";
+import Notifications from "./notifications/ui/notifications-screen";
 import { isStudentViolationFilter, isViolationsTab, type StudentViolationFilter, type ViolationsTab } from "../lib/violations";
 import type { AnomalyType, ReportKey } from "../@types/types";
 import { isDateInput, isReportKey, isReportRange, type ReportRange } from "../lib/reports";
@@ -203,6 +206,26 @@ const ViolationsRoute = createRoute({
     component: Violations
 })
 
+// F5 events (FR-5.1): batch loans to a coordinator.
+const EventsRoute = createRoute({
+    getParentRoute: () => homeRoute,
+    path: "events",
+    component: Events
+})
+
+// F7 physical inventory audits and room rosters.
+const AuditsRoute = createRoute({
+    getParentRoute: () => homeRoute,
+    path: "audits",
+    component: Audits
+})
+
+const NotificationsRoute = createRoute({
+    getParentRoute: () => homeRoute,
+    path: "notifications",
+    component: Notifications
+})
+
 export const routeTree = Route.addChildren([
     indexRoute,
     CounterCameraRoute,
@@ -224,6 +247,9 @@ export const routeTree = Route.addChildren([
         RoomsRoute,
         AuthCardsRoute,
         AnomaliesRoute,
-        ViolationsRoute
+        ViolationsRoute,
+        EventsRoute,
+        AuditsRoute,
+        NotificationsRoute
     ]),
 ]);
