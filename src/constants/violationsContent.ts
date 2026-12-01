@@ -1,4 +1,4 @@
-import type { LiabilityStatus, PenaltyReason } from "../@types/types";
+import type { LiabilityReason, LiabilityStatus, PenaltyReason } from "../@types/types";
 import type { StudentViolationFilter, ViolationsTab } from "../lib/violations";
 
 export const VIOLATIONS_CONTENT = {
@@ -15,26 +15,36 @@ export const VIOLATIONS_CONTENT = {
     holdsSub: (marks: number) => `${marks} active mark${marks !== 1 ? "s" : ""}`,
     frozen: "Frozen instructors",
     frozenSub: "Cannot approve on mobile",
+    owed: "Unpaid liabilities",
+    owedSub: (students: number, events: number) =>
+      `${students} student${students !== 1 ? "s" : ""} · ${events} event loan${events !== 1 ? "s" : ""}`,
   },
   tabs: {
     students: "Students",
     instructors: "Instructors",
+    liabilities: "Event liabilities",
   } satisfies Record<ViolationsTab, string>,
   filters: {
     all: "All",
     warnings: "Warnings",
     marks: "Marks",
     holds: "Holds",
+    liabilities: "Owes",
   } satisfies Record<StudentViolationFilter, string>,
   searchName: "Search violations",
   searchPlaceholder: {
     students: "Search by name, student no. or section",
-    instructors: "Search by name, employee no. or email",
+    instructors: "Search by name, employee no., email or loan no.",
+    liabilities: "Search by loan no., name or borrower ID",
   } satisfies Record<ViolationsTab, string>,
-  countLabel: (count: number, tab: ViolationsTab) =>
-    tab === "students" ? `${count} student${count !== 1 ? "s" : ""}` : `${count} instructor${count !== 1 ? "s" : ""}`,
-  studentHeaders: ["Student", "Section", "Standing", "Warnings", "Marks", "Hold"],
+  countLabel: (count: number, tab: ViolationsTab) => {
+    const noun = { students: "student", instructors: "instructor", liabilities: "liability" }[tab];
+    return `${count} ${count !== 1 ? (tab === "liabilities" ? "liabilities" : `${noun}s`) : noun}`;
+  },
+  studentHeaders: ["Student", "Section", "Standing", "Warnings", "Marks", "Hold", "Owed"],
   instructorHeaders: ["Instructor", "Employee No.", "Frozen since", "Reason", "Loan"],
+  liabilityHeaders: ["Loan", "Liable", "Borrower ID", "Reason", "Amount"],
+  liabilityReason: { MISSING: "Missing item", DAMAGE: "Damaged item" } satisfies Record<LiabilityReason, string>,
   expand: "Show penalties",
   collapse: "Hide penalties",
   detail: {
@@ -74,11 +84,35 @@ export const VIOLATIONS_CONTENT = {
     viewLoan: "View loan",
   },
   noReason: "Overdue or missing loan",
+  freezeCount: (count: number) => `${count} active freeze${count !== 1 ? "s" : ""}`,
   noLoan: "—",
   empty: {
     students: { title: "No student violations", description: "Every student is in good standing. New penalties show up here as they are issued." },
     instructors: { title: "No frozen instructors", description: "Every instructor can approve borrows." },
+    liabilities: { title: "No event liabilities", description: "Nothing is owed on event loans." },
     filtered: { title: "No matches", description: "Try adjusting the filter or search query." },
+  },
+  bulkLift: {
+    hint: "Click a freeze to select it, or an instructor to select all of theirs.",
+    selectAll: "Select all",
+    selectInstructor: (name: string) => `Click to select all of ${name}'s freezes`,
+    selected: (freezes: number, instructors: number) =>
+      `${freezes} freeze${freezes !== 1 ? "s" : ""} selected · ${instructors} instructor${instructors !== 1 ? "s" : ""}`,
+    clear: "Clear",
+    button: "Lift selected",
+    title: "Lift approval freezes",
+    subtitle: (freezes: number, instructors: number) =>
+      `${freezes} freeze${freezes !== 1 ? "s" : ""} across ${instructors} instructor${instructors !== 1 ? "s" : ""}`,
+    confirm: (freezes: number) => `Lift ${freezes} freeze${freezes !== 1 ? "s" : ""}`,
+    note: "The same reason is written to the audit log for each freeze. An instructor can approve again once all of their freezes are lifted.",
+    success: "Freezes Lifted",
+    successMessage: (n: number) => `${n} freeze${n !== 1 ? "s" : ""} lifted.`,
+    partial: "Some Freezes Not Lifted",
+    partialMessage: (lifted: number, total: number) => `${lifted} of ${total} lifted. The rest are still selected; try again.`,
+  },
+  restricted: {
+    title: "Staff only",
+    description: "Frozen instructors and event liabilities are visible to technical staff and admins.",
   },
   readOnly: "Only technical staff and admins can clear penalties, lift holds or unfreeze instructors.",
   resetTerm: {
