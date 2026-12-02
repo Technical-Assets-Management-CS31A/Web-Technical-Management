@@ -59,7 +59,8 @@ export default function StudentRoster() {
     const params: StudentListParams = {
         page: rosterPage,
         pageSize: PAGE_SIZE,
-        sort: "lastName",
+        // Newest first, so students just added or imported are on top.
+        sort: "-createdAt",
         q: filters.search || undefined,
         sectionId: filters.sectionId || undefined,
         standing: filters.standing || undefined,
