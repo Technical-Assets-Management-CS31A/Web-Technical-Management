@@ -1,6 +1,6 @@
 import { api } from "./axios";
 import { toListQuery, toPaged, unwrap } from "./paging";
-import type { BorrowerRequest, EventDetailDto, EventDto, EventForm, EventListParams, LoanDto, Paged } from "../@types/types";
+import type { BorrowerRequest, EventDetailDto, EventDto, EventForm, EventKioskDto, EventListParams, LoanDto, Paged } from "../@types/types";
 
 // F5 events (FR-5.1). Staff (ADMIN, TECH_STAFF) create and edit them; a coordinator runs the kiosk batch.
 
@@ -46,5 +46,22 @@ export const closeEventApi = async (id: string): Promise<EventDto> => {
 /** One borrower for every open loan of the event (the usual case: one person collects the lot). */
 export const setEventBorrowerApi = async ({ id, data }: { id: string; data: BorrowerRequest }): Promise<{ loans: LoanDto[] }> => {
   const response = await api.put(`${event_end_point}/${id}/borrower`, data);
+  return unwrap(response.data);
+};
+
+// ── Start borrowing / Start return at the kiosk (request kept in the API's memory, 90 s) ──
+
+export const startEventKioskApi = async ({ id, type }: { id: string; type: EventKioskDto["kind"] }): Promise<EventKioskDto> => {
+  const response = await api.post(`${event_end_point}/${id}/kiosk`, { type });
+  return unwrap(response.data);
+};
+
+export const getEventKioskApi = async (requestId: string): Promise<EventKioskDto> => {
+  const response = await api.get(`${event_end_point}/kiosk/${requestId}`);
+  return unwrap(response.data);
+};
+
+export const cancelEventKioskApi = async (requestId: string): Promise<EventKioskDto> => {
+  const response = await api.post(`${event_end_point}/kiosk/${requestId}/cancel`);
   return unwrap(response.data);
 };

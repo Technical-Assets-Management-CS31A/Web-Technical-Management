@@ -1,10 +1,11 @@
-import { CalendarClock, CalendarX2, ChevronRight, IdCard, Loader2, MapPin, Pencil, Plus, Square, UserRound } from "lucide-react";
+import { CalendarClock, CalendarX2, ChevronRight, IdCard, Loader2, MapPin, Pencil, Plus, ScanLine, Square, Undo2, UserRound } from "lucide-react";
 import SearchBar from "../../../components/SearchBar";
 import ErrorTable from "../../../components/ErrorTables";
 import Pagination from "../../../components/Pagination";
 import PopUpModal from "../../../components/PopUpModal";
 import EventFormDialog from "../../../components/EventFormDialog";
 import BorrowerDialog from "../../../components/BorrowerDialog";
+import EventKioskDialog from "../../../components/EventKioskDialog";
 import { FormattedDateTime } from "../../../components/FormattedDateTime";
 import { SlugStatus } from "../../../components/SlugStatus";
 import { formatEnum } from "../../../lib/utils";
@@ -14,6 +15,9 @@ import { EVENT_STATUS_FILTERS, EVENT_STATUS_TONE, PAGE_SIZE, type EventsViewMode
 export default function EventsView(vm: EventsViewModel) {
   const {
     canManage,
+    canStartKiosk,
+    kioskFor,
+    setKioskFor,
     status,
     changeStatus,
     changeSearch,
@@ -173,8 +177,29 @@ export default function EventsView(vm: EventsViewModel) {
                       {selected.coordinator.fullName ?? "Coordinator"}
                     </p>
                   </div>
+                  <div className="flex shrink-0 flex-wrap gap-2">
+                    {canStartKiosk && !finished && new Date(selected.endsAt) > new Date() && (
+                      <button
+                        type="button"
+                        onClick={() => setKioskFor({ event: selected, kind: "EVENT_BATCH" })}
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-700"
+                      >
+                        <ScanLine className="h-3.5 w-3.5" />
+                        Start borrowing
+                      </button>
+                    )}
+                    {canStartKiosk && openLoans.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setKioskFor({ event: selected, kind: "EVENT_RETURN" })}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                      >
+                        <Undo2 className="h-3.5 w-3.5" />
+                        Start return
+                      </button>
+                    )}
                   {canManage && !finished && (
-                    <div className="flex shrink-0 flex-wrap gap-2">
+                    <>
                       <button
                         type="button"
                         onClick={() => setDialog({ event: selected })}
@@ -201,8 +226,9 @@ export default function EventsView(vm: EventsViewModel) {
                         <Square className="h-3.5 w-3.5" />
                         Close event
                       </button>
-                    </div>
+                    </>
                   )}
+                  </div>
                 </div>
 
                 {detailQuery.isPending ? (
@@ -231,7 +257,7 @@ export default function EventsView(vm: EventsViewModel) {
                       <h3 className="mb-3 text-xs font-medium uppercase tracking-wider text-slate-400">Loans</h3>
                       {detail.loans.length === 0 ? (
                         <p className="rounded-xl border border-dashed border-slate-200 px-4 py-6 text-center text-sm text-slate-500">
-                          No items checked out yet. The coordinator taps their card at the kiosk to start the batch.
+                          No items checked out yet. Press Start borrowing, then the coordinator taps their card at the kiosk and taps the items one by one.
                         </p>
                       ) : (
                         <ul className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200">
@@ -277,6 +303,8 @@ export default function EventsView(vm: EventsViewModel) {
           isLoading={closeEvent.isPending}
         />
       )}
+
+      {kioskFor && <EventKioskDialog event={kioskFor.event} kind={kioskFor.kind} onClose={() => setKioskFor(null)} />}
 
       {borrowerFor && (
         <BorrowerDialog

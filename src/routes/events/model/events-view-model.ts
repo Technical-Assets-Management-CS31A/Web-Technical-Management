@@ -1,13 +1,13 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import type { EventDto, EventStatus } from "../../../@types/types";
+import type { EventDto, EventKioskDto, EventStatus } from "../../../@types/types";
 import { useCloseEvent, useEventPage, useGetEvent, useSetEventBorrower } from "../../../hooks/eventHooks";
 import { useAllRooms } from "../../../hooks/assetHooks";
 import { isOpenLoan } from "../../../lib/loanFilters";
 import { showToast } from "../../../components/AppToast";
 import { getErrorMessage } from "../../../components/form/FormKit";
-import { UserData, canManageEvents } from "../../../utils/usersData/userData";
+import { UserData, canManageEvents, canStartEventKiosk } from "../../../utils/usersData/userData";
 
 export type EventStatusFilter = "all" | EventStatus;
 
@@ -31,6 +31,7 @@ export const PAGE_SIZE = 25;
 export const useEventsViewModel = () => {
   const viewer = UserData();
   const canManage = canManageEvents(viewer.role);
+  const canStartKiosk = canStartEventKiosk(viewer.role);
   const navigate = useNavigate();
 
   const [status, setStatus] = useState<EventStatusFilter>("all");
@@ -40,6 +41,7 @@ export const useEventsViewModel = () => {
   const [dialog, setDialog] = useState<{ event?: EventDto } | null>(null);
   const [eventToClose, setEventToClose] = useState<EventDto | null>(null);
   const [borrowerFor, setBorrowerFor] = useState<EventDto | null>(null);
+  const [kioskFor, setKioskFor] = useState<{ event: EventDto; kind: EventKioskDto["kind"] } | null>(null);
 
   const params = {
     page,
@@ -87,6 +89,9 @@ export const useEventsViewModel = () => {
 
   return {
     canManage,
+    canStartKiosk,
+    kioskFor,
+    setKioskFor,
     status,
     changeStatus,
     changeSearch,
