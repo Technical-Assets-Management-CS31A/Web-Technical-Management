@@ -181,6 +181,10 @@ export type RosterRow = {
   lastName: string;
   sectionCode: string;
   schoolYear: string;
+  /** The section's program, e.g. BSCS */
+  program: string;
+  /** 1 to 5, kept as text from the file */
+  yearLevel: string;
 };
 
 export type RosterImportIssue = { line: number | null; studentNo?: string | null; message: string };
