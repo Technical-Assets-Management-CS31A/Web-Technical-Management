@@ -5,7 +5,7 @@ import type { RosterImportResult } from "../@types/types";
 import { useAllSections, useImportStudents } from "../hooks/userHooks";
 import { showToast } from "./AppToast";
 import { FormAlert, FormDialog, FormSection, getErrorMessage } from "./form/FormKit";
-import { ROSTER_COLUMNS, ROSTER_MAX_BYTES, parseRosterCsv, rosterTemplateCsv, type RosterCheck } from "./rosterCsv";
+import { ROSTER_COLUMNS, ROSTER_HEADERS, ROSTER_MAX_BYTES, parseRosterCsv, rosterTemplateCsv, rosterToCsv, type RosterCheck } from "./rosterCsv";
 
 // Roster import (FR-9.3, POST /students:import): pick a CSV, check it here, upload it, read the report.
 
@@ -97,13 +97,25 @@ export default function ImportRosterDialog({ onClose }: ImportRosterDialogProps)
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (result) return reset();
-    if (!file || !canUpload) return;
+    if (!file || !check || !canUpload) return;
 
+    // Upload the checked rows under the backend's header names, not the original file.
+    const rows = check.rows;
+    const upload = new File([rosterToCsv(rows)], file.name, { type: "text/csv" });
     const form = new FormData();
-    form.append("file", file);
+    form.append("file", upload);
     setSubmitError("");
     importStudents.mutate(form, {
-      onSuccess: (report) => {
+      onSuccess: (raw) => {
+        // The backend numbers lines in the uploaded file (row i on line i + 2) and leaves out the student no.;
+        // show the user's own line numbers and fill the student no. in from the row.
+        const report = {
+          ...raw,
+          errors: raw.errors.map((issue) => {
+            const row = issue.line === null ? undefined : rows[issue.line - 2];
+            return { ...issue, line: row?.line ?? issue.line, studentNo: issue.studentNo ?? row?.studentNo ?? null };
+          }),
+        };
         setResult(report);
         if (report.errors.length) showToast.warning("Imported with problems", `${report.errors.length} row${report.errors.length === 1 ? "" : "s"} were not imported.`);
         else showToast.success("Roster Imported", `${file.name} was imported.`);
@@ -170,11 +182,12 @@ export default function ImportRosterDialog({ onClose }: ImportRosterDialogProps)
                 A header row with these columns, in any order:{" "}
                 {ROSTER_COLUMNS.map((column, i) => (
                   <span key={column}>
-                    <code className="rounded bg-white px-1 py-0.5 font-mono text-xs text-slate-800 ring-1 ring-slate-200">{column}</code>
+                    <code className="rounded bg-white px-1 py-0.5 font-mono text-xs text-slate-800 ring-1 ring-slate-200">{ROSTER_HEADERS[column]}</code>
                     {i < ROSTER_COLUMNS.length - 1 ? " " : ""}
                   </span>
                 ))}
               </p>
+              <p className="mt-1.5 text-xs text-slate-500">Year level is a number from 1 to 5. Headers like "Student No." also work.</p>
               <p className="mt-1.5 text-xs text-slate-500">School year looks like 2026-2027. A section is its code plus school year, e.g. BSCS-2A in 2026-2027.</p>
               <button type="button" onClick={downloadTemplate} className="mt-2 inline-flex items-center gap-1.5 text-sm font-medium text-blue-600 hover:text-blue-700">
                 <Download className="h-3.5 w-3.5" /> Download template
@@ -214,8 +227,8 @@ export default function ImportRosterDialog({ onClose }: ImportRosterDialogProps)
                   <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
                   <span>
                     {check.newSections.length === 1 ? "This section is" : "These sections are"} not set up yet:{" "}
-                    {check.newSections.map((s) => `${s.code} (${s.schoolYear})`).join(", ")}. Add {check.newSections.length === 1 ? "it" : "them"} under
-                    Sections first if the import rejects those rows.
+                    {check.newSections.map((s) => `${s.code} (${s.schoolYear})`).join(", ")}. The import will create{" "}
+                    {check.newSections.length === 1 ? "it" : "them"} from the program and year level in the file.
                   </span>
                 </div>
               )}
@@ -226,7 +239,7 @@ export default function ImportRosterDialog({ onClose }: ImportRosterDialogProps)
                     <table className="w-full text-left text-xs whitespace-nowrap">
                       <thead className="bg-slate-50 text-slate-500">
                         <tr>
-                          {["Student no.", "First name", "Last name", "Section", "School year"].map((h) => (
+                          {["Student no.", "First name", "Last name", "Section", "Program", "Year", "School year"].map((h) => (
                             <th key={h} className="px-3 py-2 font-medium">{h}</th>
                           ))}
                         </tr>
@@ -238,6 +251,8 @@ export default function ImportRosterDialog({ onClose }: ImportRosterDialogProps)
                             <td className="px-3 py-1.5">{row.firstName}</td>
                             <td className="px-3 py-1.5">{row.lastName}</td>
                             <td className="px-3 py-1.5">{row.sectionCode}</td>
+                            <td className="px-3 py-1.5">{row.program}</td>
+                            <td className="px-3 py-1.5 tabular-nums">{row.yearLevel}</td>
                             <td className="px-3 py-1.5 tabular-nums">{row.schoolYear}</td>
                           </tr>
                         ))}
