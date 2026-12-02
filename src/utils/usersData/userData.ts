@@ -33,22 +33,32 @@ export const canEnrollCards = (role: UserRole | "") => role === "ADMIN" || role 
 export const canHoldCard = (user: Pick<UserDto, "role" | "isEventCoordinator" | "status" | "deletedAt">) =>
     (user.role === "INSTRUCTOR" || user.isEventCoordinator) && user.status === "ACTIVE" && !user.deletedAt;
 export const canManageRoster = (role: UserRole | "") => role === "ADMIN" || role === "TECH_STAFF";
-export const canManageAssets = (role: UserRole | "") => role === "ADMIN" || role === "TECH_STAFF" || role === "CUSTODIAN";
+// Custodians are read-only on the web: they view and export assets and print QR labels, but do not change them.
+export const canManageAssets = (role: UserRole | "") => role === "ADMIN" || role === "TECH_STAFF";
+// Asset categories (Settings → Inventory): the same roles as POST/PUT/DELETE /asset-categories.
+export const canManageCategories = (role: UserRole | "") => role === "ADMIN" || role === "TECH_STAFF";
 // Mark missing, change room and staff return on a loan: ADMIN and TECH_STAFF only, as the backend enforces.
 export const canManageLoans = (role: UserRole | "") => role === "ADMIN" || role === "TECH_STAFF";
 export const canResolvePenalties = (role: UserRole | "") => role === "ADMIN" || role === "TECH_STAFF";
+// Violations page: custodians see it read-only (student standing from GET /students; GET /violations stays staff only).
+export const canViewViolations = (role: UserRole | "") => canResolvePenalties(role) || role === "CUSTODIAN";
 export const canManageRooms = (role: UserRole | "") => role === "ADMIN" || role === "TECH_STAFF";
 // Asset photos and damage liabilities: ADMIN and TECH_STAFF (custodians may only view the photo).
 export const canEditAssetRecords = (role: UserRole | "") => role === "ADMIN" || role === "TECH_STAFF";
 // Events (F5) and manual records: ADMIN and TECH_STAFF write; custodians read.
 export const canManageEvents = (role: UserRole | "") => role === "ADMIN" || role === "TECH_STAFF";
-// "Start borrowing" / "Start return" arms the counter kiosk: counter staff, custodians included.
-export const canStartEventKiosk = (role: UserRole | "") => role === "ADMIN" || role === "TECH_STAFF" || role === "CUSTODIAN";
-// Inventory audits (F7): custodians run them; only ADMIN and TECH_STAFF sign off, import and change rosters.
-export const canRunAudits = (role: UserRole | "") => role === "ADMIN" || role === "TECH_STAFF" || role === "CUSTODIAN";
+// "Start borrowing" / "Start return" arms the counter kiosk. Custodians are read-only on the web, so not them.
+export const canStartEventKiosk = (role: UserRole | "") => role === "ADMIN" || role === "TECH_STAFF";
+// Inventory audits (F7): the backend lets custodians run them, but custodians are read-only on the web,
+// so only ADMIN and TECH_STAFF start, scan and complete; they also sign off, import and change rosters.
+export const canRunAudits = (role: UserRole | "") => role === "ADMIN" || role === "TECH_STAFF";
 export const canSignOffAudits = (role: UserRole | "") => role === "ADMIN" || role === "TECH_STAFF";
 // Restoring deleted rooms and stations, and the end-of-project data deletion, are admin only.
 export const isAdmin = (role: UserRole | "") => role === "ADMIN";
+// Staff accounts list (People → Accounts): GET /users is ADMIN and TECH_STAFF only.
+export const canViewAccounts = (role: UserRole | "") => role === "ADMIN" || role === "TECH_STAFF";
+// Activity logs: GET /audit-log is ADMIN only.
+export const canViewActivityLogs = (role: UserRole | "") => role === "ADMIN";
 // FR-4.5: Technical Personnel "receive anomaly alerts, resolve violations"; admins can do everything.
 export const canHandleAnomalies = (role: UserRole | "") => role === "ADMIN" || role === "TECH_STAFF";
 export const canEditBusinessRules = (role: UserRole | "") => role === "ADMIN";

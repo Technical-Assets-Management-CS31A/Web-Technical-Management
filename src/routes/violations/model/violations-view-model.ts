@@ -38,7 +38,8 @@ export const useViolationsViewModel = () => {
   const filter: StudentViolationFilter = params.filter ?? "all";
 
   const studentsQuery = useQuery(useAllStudents());
-  const usersQuery = useQuery(useAllUsers());
+  // GET /users is admin and tech staff only, and only the Instructors tab needs it; other roles skip it.
+  const usersQuery = useQuery({ ...useAllUsers(), enabled: canResolve });
   // GET /violations (staff only): frozen instructors, what each student owes and event-loan liabilities.
   // GET /users has no freeze fields, so this is the only source for the Instructors tab.
   const violationsQuery = useQuery(useViolations(canResolve));

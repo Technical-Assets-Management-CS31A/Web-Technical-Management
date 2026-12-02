@@ -10,6 +10,7 @@ import {
   useDeleteCategory,
 } from "../hooks/assetHooks";
 import type { AssetCategoryDto } from "../@types/types";
+import { UserData, canManageCategories } from "../utils/usersData/userData";
 
 const CONDITIONS = [
   { value: "Good", hint: "Works as expected" },
@@ -30,6 +31,8 @@ type LookupPanelProps = {
   onDelete: (category: AssetCategoryDto) => void;
   onToggleBorrowable: (category: AssetCategoryDto) => void;
   placeholder: string;
+  /** View only: no add form, borrowable toggle or delete (custodians and instructors). */
+  readOnly: boolean;
 };
 
 function LookupPanel({
@@ -45,6 +48,7 @@ function LookupPanel({
   onDelete,
   onToggleBorrowable,
   placeholder,
+  readOnly,
 }: LookupPanelProps) {
   const [input, setInput] = useState("");
   const [confirming, setConfirming] = useState<string | null>(null);
@@ -78,7 +82,7 @@ function LookupPanel({
       </div>
 
       {/* Add form */}
-      <form onSubmit={handleAdd} className="border-b border-slate-100 px-5 py-4">
+      {!readOnly && <form onSubmit={handleAdd} className="border-b border-slate-100 px-5 py-4">
         <div className="flex gap-2">
           <input
             type="text"
@@ -103,7 +107,7 @@ function LookupPanel({
           </button>
         </div>
         {isDuplicate && <p className="mt-1.5 text-xs text-rose-600">"{trimmed}" already exists.</p>}
-      </form>
+      </form>}
 
       {/* List */}
       {isLoading ? (
@@ -117,7 +121,7 @@ function LookupPanel({
             <Icon className="h-4 w-4" />
           </span>
           <p className="text-sm font-medium text-slate-900">No {title.toLowerCase()} yet</p>
-          <p className="mt-0.5 text-xs text-slate-500">Add your first {noun} above.</p>
+          {!readOnly && <p className="mt-0.5 text-xs text-slate-500">Add your first {noun} above.</p>}
         </div>
       ) : (
         <ul className="scrollbar-thin max-h-72 divide-y divide-slate-100 overflow-y-auto">
@@ -133,6 +137,15 @@ function LookupPanel({
               >
                 <div className="flex min-w-0 items-center gap-2">
                   <span className="min-w-0 truncate text-sm text-slate-800">{item.name}</span>
+                  {readOnly ? (
+                    <span
+                      className={`shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-medium ring-1 ring-inset ${
+                        item.isBorrowable ? "bg-emerald-50 text-emerald-700 ring-emerald-200" : "bg-slate-100 text-slate-500 ring-slate-200"
+                      }`}
+                    >
+                      {item.isBorrowable ? "Borrowable" : "Fixed only"}
+                    </span>
+                  ) : (
                   <button
                     type="button"
                     onClick={() => onToggleBorrowable(item)}
@@ -143,9 +156,10 @@ function LookupPanel({
                   >
                     {item.isBorrowable ? "Borrowable" : "Fixed only"}
                   </button>
+                  )}
                 </div>
 
-                {isConfirming ? (
+                {readOnly ? null : isConfirming ? (
                   <div className="flex shrink-0 items-center gap-1.5">
                     <span className="hidden text-xs text-rose-700 sm:inline">Delete?</span>
                     <button
@@ -188,6 +202,7 @@ function LookupPanel({
 }
 
 export default function InventorySettings() {
+  const readOnly = !canManageCategories(UserData().role);
   const { data: categories = [], isLoading } = useQuery(useGetCategories());
 
   const addCategory = useAddCategory();
@@ -233,6 +248,7 @@ export default function InventorySettings() {
         onDelete={handleDeleteCategory}
         onToggleBorrowable={handleToggleBorrowable}
         placeholder="e.g. Projectors"
+        readOnly={readOnly}
       />
 
       {/* Conditions are a fixed PRD enum, not editable */}

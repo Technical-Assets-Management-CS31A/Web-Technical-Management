@@ -6,14 +6,14 @@ import { showToast } from "../../../components/AppToast";
 import { getErrorMessage } from "../../../components/form/FormKit";
 import { useAllUsersManagement, useFilteredUser } from "../../../data/user-management-data";
 import { useAllUsersManagementState } from "../../../states/user-management-state";
-import { UserData, canManageAccounts, canResolvePenalties } from "../../../utils/usersData/userData";
+import { UserData, canManageAccounts, canResolvePenalties, canViewAccounts } from "../../../utils/usersData/userData";
 import { USER_MANAGEMENT_CONTENT as T } from "../../../constants/userManagementContent";
 import { Fingerprint, Layers, ShieldAlert, ShieldX, Users, Shield, Snowflake, GraduationCap, Presentation } from "lucide-react";
 
 export const useUserManagementViewModel = () => {
   const viewer = UserData();
   const {
-    activeTab,
+    activeTab: storedTab,
     setActiveTab,
     isAddUserOpen,
     setIsAddUserOpen,
@@ -32,10 +32,14 @@ export const useUserManagementViewModel = () => {
   } = useAllUsersManagementState();
 
   const canManage = canManageAccounts(viewer.role);
+  // GET /users is admin and tech staff only: other roles (custodians) get no Accounts tab and open on Students.
+  const canSeeAccounts = canViewAccounts(viewer.role);
+  const activeTab = !canSeeAccounts && storedTab === "accounts" ? "students" : storedTab;
   const showDeleted = canManage && showDeletedAccounts;
   const { mutate, isPending: isDeleting } = useDeleteUser();
   const restoreUser = useRestoreUser();
-  const { users, isPending, isError } = useAllUsersManagement(showDeleted);
+  const { users, isPending: isUsersPending, isError } = useAllUsersManagement(showDeleted, canSeeAccounts);
+  const isPending = canSeeAccounts && isUsersPending;
   const { filteredUser, setSearchUser, setSelectedStatus, selectedRole, setSelectedRole } = useFilteredUser(users, showDeleted);
 
   // Roster summary (server counts, so they cover every page).
@@ -108,7 +112,7 @@ export const useUserManagementViewModel = () => {
   const stats = activeTab === "accounts" ? accountStats : studentStats;
 
   const tabs = [
-    { id: "accounts" as const, label: T.tabs.accounts, icon: Users },
+    ...(canSeeAccounts ? [{ id: "accounts" as const, label: T.tabs.accounts, icon: Users }] : []),
     { id: "students" as const, label: T.tabs.students, icon: GraduationCap },
     { id: "sections" as const, label: T.tabs.sections, icon: Layers },
   ];
