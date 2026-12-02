@@ -5,7 +5,8 @@ import AppearanceSettings from "../../../components/AppearanceSettings";
 import BusinessRulesSettings from "../../../components/BusinessRulesSettings";
 import UserGuide from "../../../components/UserGuide";
 import DataRetentionSettings from "../../../components/DataRetentionSettings";
-import { canEditBusinessRules, canViewGuide, isAdmin } from "../../../utils/usersData/userData";
+// Edit profile saves through PUT /users/{id}, which is admin only.
+import { canEditBusinessRules, canManageAccounts, canViewGuide, isAdmin } from "../../../utils/usersData/userData";
 import { DetailSection, InfoRow } from "../../../components/ArchiveDetailShell";
 import { formatEnum, formatRole, fullName as toFullName, initials as toInitials } from "../../../lib/utils";
 import ErrorTable from "../../../components/ErrorTables";
@@ -126,7 +127,7 @@ export default function SettingsView(vm: SettingsViewModel) {
               <ErrorTable error={error} onRetry={() => refetch()} />
             ) : (
               <>
-                <PanelHeader title={T.profileSection.title} description={T.profileSection.description} action={editButton} />
+                <PanelHeader title={T.profileSection.title} description={T.profileSection.description} action={canManageAccounts(user?.role ?? "") ? editButton : undefined} />
 
                 {/* Profile card */}
                 <section className="flex items-center gap-4 rounded-xl border border-slate-200 bg-white p-5">
