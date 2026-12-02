@@ -3,14 +3,29 @@ import type { RosterRow, SectionDto } from "../@types/types";
 
 // Reads a roster CSV in the browser before it is uploaded to POST /students:import (FR-9.3),
 // so staff see missing columns, blank cells and duplicates before anything is saved.
-// The upload itself is the original file; the backend stays the source of truth.
+// The upload is rebuilt from the checked rows with the backend's snake_case headers,
+// so a file headed "Student No." or "studentNo" imports the same as "student_no".
 
-export const ROSTER_COLUMNS = ["studentNo", "firstName", "lastName", "sectionCode", "schoolYear"] as const;
+// All seven are required by POST /students:import; program and year_level describe the student's section.
+export const ROSTER_COLUMNS = ["studentNo", "firstName", "lastName", "sectionCode", "program", "yearLevel", "schoolYear"] as const;
 type RosterColumn = (typeof ROSTER_COLUMNS)[number];
+
+/** Header names the backend accepts (POST /students:import rejects any other column). */
+export const ROSTER_HEADERS: Record<RosterColumn, string> = {
+  studentNo: "student_no",
+  firstName: "first_name",
+  lastName: "last_name",
+  sectionCode: "section_code",
+  schoolYear: "school_year",
+  program: "program",
+  yearLevel: "year_level",
+};
 
 export const ROSTER_MAX_BYTES = 5 * 1024 * 1024;
 const STUDENT_NO_MAX = 20;
 const SCHOOL_YEAR = /^(\d{4})-(\d{4})$/;
+/** Same range as the section form's year level picker. */
+const YEAR_LEVEL = /^[1-5]$/;
 
 // Header cells are matched loosely: "Student No.", "student_no" and "studentNo" all work.
 const HEADER_ALIASES: Record<string, RosterColumn> = {
@@ -23,6 +38,10 @@ const HEADER_ALIASES: Record<string, RosterColumn> = {
   section: "sectionCode",
   schoolyear: "schoolYear",
   sy: "schoolYear",
+  program: "program",
+  course: "program",
+  yearlevel: "yearLevel",
+  year: "yearLevel",
 };
 
 const normalizeHeader = (cell: string) => HEADER_ALIASES[cell.toLowerCase().replace(/[^a-z]/g, "")];
@@ -62,11 +81,14 @@ export const parseRosterCsv = (text: string, sections: SectionDto[]): RosterChec
   });
   const missing = ROSTER_COLUMNS.filter((column) => !columnIndex.has(column));
   if (missing.length) {
-    result.fileErrors.push(`Missing column${missing.length > 1 ? "s" : ""}: ${missing.join(", ")}`);
+    result.fileErrors.push(`Missing column${missing.length > 1 ? "s" : ""}: ${missing.map((c) => ROSTER_HEADERS[c]).join(", ")}`);
     return result;
   }
 
-  const cell = (row: string[], column: RosterColumn) => String(row[columnIndex.get(column)!] ?? "").trim();
+  const cell = (row: string[], column: RosterColumn) => {
+    const index = columnIndex.get(column);
+    return index === undefined ? "" : String(row[index] ?? "").trim();
+  };
   const known = new Set(sections.map((s) => `${s.code.toUpperCase()}|${s.schoolYear}`));
   const firstLine = new Map<string, number>();
   const unseen = new Map<string, { code: string; schoolYear: string; rows: number }>();
@@ -82,14 +104,17 @@ export const parseRosterCsv = (text: string, sections: SectionDto[]): RosterChec
       lastName: cell(raw, "lastName"),
       sectionCode: cell(raw, "sectionCode").toUpperCase(),
       schoolYear: cell(raw, "schoolYear"),
+      program: cell(raw, "program"),
+      yearLevel: cell(raw, "yearLevel"),
     };
     result.rows.push(row);
 
     const problems: string[] = [];
     const blank = ROSTER_COLUMNS.filter((column) => !row[column]);
-    if (blank.length) problems.push(`Missing ${blank.join(", ")}`);
+    if (blank.length) problems.push(`Missing ${blank.map((c) => ROSTER_HEADERS[c]).join(", ")}`);
     if (row.studentNo.length > STUDENT_NO_MAX) problems.push(`Student no. is longer than ${STUDENT_NO_MAX} characters`);
     if (row.schoolYear && !isValidSchoolYear(row.schoolYear)) problems.push("School year must look like 2026-2027");
+    if (row.yearLevel && !YEAR_LEVEL.test(row.yearLevel)) problems.push("Year level must be a number from 1 to 5");
 
     if (row.studentNo) {
       const earlier = firstLine.get(row.studentNo);
@@ -111,8 +136,23 @@ export const parseRosterCsv = (text: string, sections: SectionDto[]): RosterChec
   return result;
 };
 
+const csvCell = (value: string) => (/[",\r\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value);
+
+/**
+ * The file that is uploaded: the checked rows under the backend's header names.
+ * Row i of `rows` is on line i + 2 of this file; use it to map the backend's line numbers back.
+ */
+export const rosterToCsv = (rows: RosterRow[]) => {
+  const lines = [ROSTER_COLUMNS.map((c) => ROSTER_HEADERS[c]), ...rows.map((row) => ROSTER_COLUMNS.map((c) => row[c]))];
+  return lines.map((line) => line.map(csvCell).join(",")).join("\r\n") + "\r\n";
+};
+
 export const rosterTemplateCsv = () =>
-  [ROSTER_COLUMNS.join(","), "2024-00123,Juan,Dela Cruz,BSCS-2A,2026-2027", "2024-00124,Maria,Santos,BSCS-2A,2026-2027"].join("\r\n") + "\r\n";
+  [
+    ROSTER_COLUMNS.map((c) => ROSTER_HEADERS[c]).join(","),
+    "2024-00123,Juan,Dela Cruz,BSCS-2A,BSCS,2,2026-2027",
+    "2024-00124,Maria,Santos,BSCS-2A,BSCS,2,2026-2027",
+  ].join("\r\n") + "\r\n";
 
 /** The school year that is running now; classes start in June. */
 export const currentSchoolYear = (today = new Date()) => {
