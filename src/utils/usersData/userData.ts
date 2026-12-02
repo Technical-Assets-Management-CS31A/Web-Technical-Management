@@ -42,6 +42,8 @@ export const canManageRooms = (role: UserRole | "") => role === "ADMIN" || role 
 export const canEditAssetRecords = (role: UserRole | "") => role === "ADMIN" || role === "TECH_STAFF";
 // Events (F5) and manual records: ADMIN and TECH_STAFF write; custodians read.
 export const canManageEvents = (role: UserRole | "") => role === "ADMIN" || role === "TECH_STAFF";
+// "Start borrowing" / "Start return" arms the counter kiosk: counter staff, custodians included.
+export const canStartEventKiosk = (role: UserRole | "") => role === "ADMIN" || role === "TECH_STAFF" || role === "CUSTODIAN";
 // Inventory audits (F7): custodians run them; only ADMIN and TECH_STAFF sign off, import and change rosters.
 export const canRunAudits = (role: UserRole | "") => role === "ADMIN" || role === "TECH_STAFF" || role === "CUSTODIAN";
 export const canSignOffAudits = (role: UserRole | "") => role === "ADMIN" || role === "TECH_STAFF";
