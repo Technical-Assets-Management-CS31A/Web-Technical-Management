@@ -57,7 +57,7 @@ export default function ViolationsView(vm: ViolationsViewModel) {
   } = vm;
 
   // The violations query is disabled for roles the backend refuses, and a disabled query stays pending.
-  if (studentsQuery.isPending || usersQuery.isPending || (canResolve && violationsQuery.isPending)) {
+  if (studentsQuery.isPending || (canResolve && (usersQuery.isPending || violationsQuery.isPending))) {
     return (
       <UserSkeletonLoader
         action={canReset ? "outline" : false}
