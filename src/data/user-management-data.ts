@@ -7,8 +7,9 @@ import { formatRole, fullName } from "../lib/utils";
 const EMPTY_USERS: UserDto[] = [];
 
 // Accounts are a short list (staff plus instructors), so they are loaded whole and filtered here.
-export const useAllUsersManagement = (includeDeleted = false) => {
-    const { data, isPending, isError } = useQuery(useAllUsers(includeDeleted));
+// enabled: false for roles GET /users refuses (custodians, instructors); the list then stays empty.
+export const useAllUsersManagement = (includeDeleted = false, enabled = true) => {
+    const { data, isPending, isError } = useQuery({ ...useAllUsers(includeDeleted), enabled });
     const users = Array.isArray(data) ? data : EMPTY_USERS;
 
     return { users, isPending, isError }
