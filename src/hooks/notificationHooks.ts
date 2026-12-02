@@ -1,4 +1,4 @@
-import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
+import { infiniteQueryOptions, queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
 import { listNotificationsApi, markNotificationReadApi } from "../api/notification_api";
 import { runPurgeApi } from "../api/retention_api";
 
@@ -13,6 +13,40 @@ export const useNotifications = () =>
     staleTime: 30 * 1000,
     refetchInterval: 60 * 1000,
   });
+
+const ALL_PAGE_SIZE = 50;
+
+/** Every notification, newest first, loaded 50 at a time (the Notifications page). Same key root, so it refreshes with the badge. */
+export const useAllNotifications = (unread: boolean) =>
+  infiniteQueryOptions({
+    queryKey: [...NOTIFICATIONS_KEY, "all", { unread }],
+    queryFn: ({ pageParam }) => listNotificationsApi({ unread, page: pageParam, pageSize: ALL_PAGE_SIZE }),
+    initialPageParam: 1,
+    getNextPageParam: (last) => (last.page * last.pageSize < last.total ? last.page + 1 : undefined),
+    staleTime: 30 * 1000,
+  });
+
+/**
+ * Marks every unread notification read, including ones on pages not loaded yet. The backend marks one
+ * at a time, so this collects the unread ids page by page, then sends them together.
+ */
+export const useMarkAllNotificationsRead = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationKey: ["notifications-read-all"],
+    mutationFn: async () => {
+      const ids: string[] = [];
+      for (let page = 1; ; page++) {
+        const res = await listNotificationsApi({ unread: true, page, pageSize: 100 });
+        ids.push(...res.items.map((n) => n.id));
+        if (res.items.length === 0 || page * res.pageSize >= res.total) break;
+      }
+      const results = await Promise.allSettled(ids.map((id) => markNotificationReadApi(id)));
+      return { total: ids.length, failed: results.filter((r) => r.status === "rejected").length };
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_KEY }),
+  });
+};
 
 export const useMarkNotificationRead = () => {
   const queryClient = useQueryClient();
