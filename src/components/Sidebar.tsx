@@ -1,4 +1,5 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
+import { UserData, canViewActivityLogs, canViewViolations } from "../utils/usersData/userData";
 import logo from "../assets/newAclcLogo.webp";
 import { CiLogout, CiUser } from "react-icons/ci";
 import { GiArchiveRegister } from "react-icons/gi";
@@ -189,6 +190,12 @@ export default function Sidebar() {
   const openAnomalyCount = useOpenAnomalyCount();
   const violationCount = useViolationCount();
   const unreadNotificationCount = useUnreadNotificationCount();
+  // GET /violations is admin and tech staff only, so other roles (e.g. custodians) do not see the page.
+  const { role } = UserData();
+  // Admins and tech staff resolve violations; custodians view them read-only.
+  const canSeeViolations = canViewViolations(role);
+  // GET /audit-log is admin only.
+  const canSeeActivityLogs = canViewActivityLogs(role);
 
   const sections: NavSection[] = [
     {
@@ -205,7 +212,7 @@ export default function Sidebar() {
       links: [
         { label: "Loans", link: "/home/loans", icon: BsClipboardCheck, badge: activeBorrowCount },
         { label: "Anomalies", link: "/home/anomalies", icon: MdReportProblem, badge: openAnomalyCount },
-        { label: "Violations", link: "/home/violations", icon: MdGavel, badge: violationCount },
+        ...(canSeeViolations ? [{ label: "Violations", link: "/home/violations", icon: MdGavel, badge: violationCount }] : []),
         { label: "Counter", link: "/home/rfid-controller", icon: FaWifi },
         { label: "Events", link: "/home/events", icon: MdEvent },
         { label: "Audits", link: "/home/audits", icon: MdInventory },
@@ -219,7 +226,7 @@ export default function Sidebar() {
         { label: "Auth cards", link: "/home/auth-cards", icon: BsPersonBadge },
         { label: "Rooms & stations", link: "/home/rooms", icon: MdMeetingRoom },
         { label: "Reports", link: "/home/reports", icon: MdAssessment },
-        { label: "Activity logs", link: "/home/activity-logs", icon: MdHistory },
+        ...(canSeeActivityLogs ? [{ label: "Activity logs", link: "/home/activity-logs", icon: MdHistory }] : []),
       ],
     },
     {
