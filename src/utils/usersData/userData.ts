@@ -47,6 +47,8 @@ export const canManageRooms = (role: UserRole | "") => role === "ADMIN" || role 
 export const canEditAssetRecords = (role: UserRole | "") => role === "ADMIN" || role === "TECH_STAFF";
 // Events (F5) and manual records: ADMIN and TECH_STAFF write; custodians read.
 export const canManageEvents = (role: UserRole | "") => role === "ADMIN" || role === "TECH_STAFF";
+// "Start borrowing" / "Start return" arms the counter kiosk. Custodians are read-only on the web, so not them.
+export const canStartEventKiosk = (role: UserRole | "") => role === "ADMIN" || role === "TECH_STAFF";
 // Inventory audits (F7): the backend lets custodians run them, but custodians are read-only on the web,
 // so only ADMIN and TECH_STAFF start, scan and complete; they also sign off, import and change rosters.
 export const canRunAudits = (role: UserRole | "") => role === "ADMIN" || role === "TECH_STAFF";

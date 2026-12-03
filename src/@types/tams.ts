@@ -450,6 +450,19 @@ export interface EventDetailDto {           // GET /events/{id}
   loans: LoanDto[];
 }
 
+/** "Start borrowing" / "Start return": the idle kiosk waits for the coordinator's card (POST /events/{id}/kiosk). */
+export interface EventKioskDto {
+  id: string;
+  eventId: string;
+  kind: "EVENT_BATCH" | "EVENT_RETURN";
+  title: string;
+  status: "WAITING" | "COMPLETED" | "CANCELLED" | "EXPIRED";
+  expiresAt: string;
+  /** The kiosk session the card opened; set once COMPLETED. */
+  sessionId: string | null;
+  lastError: { code: string; detail: string } | null;
+}
+
 export interface AnomalyDto {
   id: string;
   type: AnomalyType;
