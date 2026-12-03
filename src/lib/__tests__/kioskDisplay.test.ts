@@ -99,6 +99,13 @@ describe("results", () => {
     });
     expect(describeSession(session({ id: "1", type: "RETURN", status: "COMPLETED" })).title).toBe("Returned");
   });
+
+  it("tells an automatic end of an event return (last item back) from OK pressed with items still out", () => {
+    const auto = session({ id: "1", type: "EVENT_RETURN", status: "COMPLETED", lcdLines: ["All returned", "3 returned", "Thank you", ""] });
+    expect(describeSession(auto)).toMatchObject({ tone: "success", title: "All items returned" });
+    const manual = session({ id: "2", type: "EVENT_RETURN", status: "COMPLETED", lcdLines: ["Done", "2 returned", "1 still out", ""] });
+    expect(describeSession(manual)).toMatchObject({ title: "Return done", detail: "2 returned · 1 still out" });
+  });
 });
 
 describe("secondsLeft", () => {
