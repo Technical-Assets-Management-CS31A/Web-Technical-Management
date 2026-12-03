@@ -111,6 +111,14 @@ export const describeSession = (session: CheckoutSessionDto): DisplayState => {
         ? { tone: "action", title: "Confirm the return", detail: "Press OK to confirm or X to cancel." }
         : { tone: "action", title: "Approved. Confirm the borrow", detail: "Check the details, then press OK to confirm or X to cancel." };
     case "COMPLETED":
+      // Event return: the backend ends it by itself once the event's last item is back ("All returned"),
+      // or the coordinator pressed OK with items still out ("Done").
+      if (session.type === "EVENT_RETURN") {
+        const [first, returned, rest] = (session.lcdLines ?? []).map((l) => l?.trim() ?? "");
+        return first === "All returned"
+          ? { tone: "success", title: "All items returned", detail: `${returned || "Every item"} — nothing from this event is still out.` }
+          : { tone: "success", title: "Return done", detail: [returned, rest].filter(Boolean).join(" · ") };
+      }
       return isReturn(session)
         ? { tone: "success", title: "Returned", detail: "The item is checked back in." }
         : { tone: "success", title: "Borrowed!", detail: "Tap the item at the room door within 10 minutes." };
